@@ -1,84 +1,60 @@
-# Budowanie IPA przez GitHub Actions
+# IPA dla Sideloadly
 
-Workflow `.github/workflows/ios-ipa.yml` musi znajdować się w głównym katalogu
-repozytorium, obok pliku rozwiązania. Projekt ma ścieżkę
-`KalkulatorDrukow3D/KalkulatorDrukow3D.csproj` względem tego katalogu.
+Workflow `.github/workflows/ios-ipa.yml` jest w głównym katalogu repozytorium.
+Buduje projekt `KalkulatorDrukow3D/KalkulatorDrukow3D.csproj` na macOS dla
+fizycznego urządzenia iOS (`ios-arm64`).
 
-## Podpisywanie i instalacja na telefonie
+## Podpisywanie podczas instalacji
 
-Do standardowej instalacji na fizycznym iPhonie przygotuj certyfikat Apple
-Distribution z kluczem prywatnym (eksport jako .p12 zabezpieczony hasłem) oraz
-profil dystrybucji Ad Hoc. Profil musi zawierać UDID telefonu i odpowiadać
-certyfikatowi oraz identyfikatorowi aplikacji. Ten sposób dystrybucji wymaga
-Apple Developer Program.
+Workflow nie wymaga sekretów Apple. Usunięto walidację certyfikatów i ich import.
+Nowa wersja nie używa wcześniej opisanych sekretów IOS_CERTIFICATE_BASE64,
+IOS_CERTIFICATE_PASSWORD, IOS_PROVISIONING_PROFILE_BASE64 ani IOS_CODESIGN_KEY.
 
-`CodesignKey="-"` nie zastępuje podpisu Apple i profilu do instalacji na urządzeniu.
-Plik IPA z profilem App Store służy do wysyłki do App Store Connect/TestFlight,
-a nie do bezpośredniej instalacji tak jak IPA Ad Hoc. Workflow nie wysyła
-automatycznie aplikacji do Apple.
+Wyłączamy podpisywanie (`EnableCodeSigning=false`) i wymaganie profilu
+(`CodesignRequireProvisioningProfile=false`). Najpierw powstaje aplikacja .app,
+następnie jest pakowana do archiwum ze strukturą `Payload/<nazwa>.app`
+i rozszerzeniem `.ipa`. Workflow sprawdza platformę iPhoneOS i integralność ZIP.
 
-W GitHub: Settings → Secrets and variables → Actions → Secrets ustaw:
-
-| Sekret | Zawartość |
-| --- | --- |
-| IOS_CERTIFICATE_BASE64 | Cały plik .p12 zakodowany jako Base64 |
-| IOS_CERTIFICATE_PASSWORD | Hasło eksportu pliku .p12 |
-| IOS_PROVISIONING_PROFILE_BASE64 | Plik .mobileprovision zakodowany jako Base64 |
-| IOS_CODESIGN_KEY | Pełna nazwa certyfikatu, np. Apple Distribution: Imię Nazwisko (TEAMID) |
-
-Przykład w PowerShell: odczyt pliku i skopiowanie Base64 do schowka, bez
-wypisywania certyfikatu w terminalu:
-
-```powershell
-[Convert]::ToBase64String([IO.File]::ReadAllBytes('C:\certyfikaty\distribution.p12')) | Set-Clipboard
-[Convert]::ToBase64String([IO.File]::ReadAllBytes('C:\certyfikaty\app.mobileprovision')) | Set-Clipboard
-```
-
-Uruchom te polecenia osobno i po każdym wklej wynik do właściwego sekretu.
-Nie umieszczaj certyfikatu, profilu ani hasła w repozytorium.
-
-## Identyfikator i narzędzia
-
-W zakładce Variables można ustawić `IOS_BUNDLE_ID`. Domyślnie odpowiada
-projektowi: `com.companyname.kalkulatordrukow3d`. Musi pasować do profilu Apple.
-
-Domyślnie workflow wybiera .NET `10.0.x`, workload maui-ios oraz
-`latest-stable` Xcode dostępne na runnerze `macos-latest`. Najnowsze wersje
-nie zawsze są zgodne ze sobą. Do powtarzalnych kompilacji ustaw razem:
-
-- IOS_DOTNET_VERSION — konkretna wersja SDK .NET 10;
-- IOS_WORKLOAD_VERSION — zgodny workload set;
-- IOS_XCODE_VERSION — wersja wymagana przez dany workload, dostępna na runnerze.
-
-Dobierz zestaw na podstawie informacji o wydaniu dotnet/macios:
-https://github.com/dotnet/macios/releases
-
-Instalujemy wyłącznie maui-ios. Podczas publikacji ograniczamy TargetFrameworks
-do net10.0-ios, aby nie przywracać zależności Androida i Mac Catalyst.
+IPA jest niepodpisany. Sideloadly podpisuje go kontem Apple podczas instalacji.
 
 ## Uruchomienie
 
-1. Wypchnij workflow i kod do repozytorium.
-2. Ustaw sekrety i opcjonalne zmienne.
-3. Otwórz Actions → Build iOS IPA (.NET 10) → Run workflow.
-4. Po udanej kompilacji pobierz artefakt KalkulatorDrukow3D-iOS-IPA.
-5. Rozpakuj archiwum artefaktu; w środku będzie podpisany plik .ipa.
+1. Wypchnij nowy workflow do GitHuba.
+2. Otwórz Actions → Build iOS IPA (.NET 10) → Run workflow.
+3. Wybierz gałąź zawierającą nowy plik. Re-run jobs starego przebiegu korzysta
+   ze starego workflow i może ponownie wymagać sekretów.
+4. Pobierz artefakt `KalkulatorDrukow3D-iOS-IPA` i rozpakuj pobrany ZIP.
+5. Otwórz znajdujący się w środku `KalkulatorDrukow3D-unsigned.ipa` w Sideloadly.
+6. Wybierz telefon i konto Apple, a następnie uruchom instalację.
+7. Jeśli iOS tego zażąda, zaufaj profilowi programisty i włącz tryb dewelopera.
 
-Workflow uruchamia się również po zmianach projektu/workflow na main lub master.
-Kolejne uruchomienia otrzymują kolejne numery kompilacji.
+## Opcjonalne zmienne repozytorium
+
+W Settings → Secrets and variables → Actions → Variables można ustawić:
+
+| Zmienna | Domyślnie | Znaczenie |
+| --- | --- | --- |
+| IOS_BUNDLE_ID | com.companyname.kalkulatordrukow3d | Identyfikator aplikacji |
+| IOS_DOTNET_VERSION | 10.0.x | Wersja SDK .NET |
+| IOS_XCODE_VERSION | latest-stable | Xcode dostępny na runnerze |
+| IOS_WORKLOAD_VERSION | automatycznie z SDK | Wersja zestawu workloadów |
+
+Najnowszy Xcode i workload nie zawsze są wzajemnie zgodne. W razie błędu wersji
+ustaw zgodny zestaw według https://github.com/dotnet/macios/releases.
 
 ## Połączenie z API
 
-IPA jest budowane w Release. Wyjątek dla lokalnego certyfikatu w SklepApiService
-działa tylko w Debug. Do testowania tego IPA ustaw w aplikacji adres API
-osiągalny z telefonu i certyfikat HTTPS zaufany na urządzeniu. localhost na
-iPhonie oznacza telefon; adres 10.0.2.2 dotyczy emulatora Androida.
+To kompilacja Release. Lokalny wyjątek certyfikatu w SklepApiService działa
+tylko w Debug. Ustaw adres API osiągalny z telefonu oraz HTTPS zaufany przez
+urządzenie. localhost na iPhonie oznacza telefon; 10.0.2.2 jest specjalnym
+adresem emulatora Androida.
 
-## Sprawdzenie
+## Weryfikacja
 
-Workflow przygotowano na Windows. Rzeczywistą kompilację i podpis sprawdzi
-dopiero GitHub Actions na macOS po skonfigurowaniu sekretów Apple.
+Kompilację iOS trzeba sprawdzić przez uruchomienie nowego workflow na GitHubie,
+a podpisywanie i instalację przez Sideloadly. Przygotowanie pliku na Windows
+nie potwierdza wykonania tych etapów.
 
 Dokumentacja:
-- https://learn.microsoft.com/dotnet/maui/ios/deployment/publish-cli?view=net-maui-10.0
-- https://docs.github.com/en/actions/how-tos/deploy/deploy-to-third-party-platforms/sign-xcode-applications
+- https://github.com/dotnet/macios/wiki/Project-file-properties
+- https://sideloadly.io/
