@@ -35,12 +35,27 @@ W Settings → Secrets and variables → Actions → Variables można ustawić:
 | Zmienna | Domyślnie | Znaczenie |
 | --- | --- | --- |
 | IOS_BUNDLE_ID | com.companyname.kalkulatordrukow3d | Identyfikator aplikacji |
-| IOS_DOTNET_VERSION | 10.0.x | Wersja SDK .NET |
-| IOS_XCODE_VERSION | latest-stable | Xcode dostępny na runnerze |
-| IOS_WORKLOAD_VERSION | automatycznie z SDK | Wersja zestawu workloadów |
 
-Najnowszy Xcode i workload nie zawsze są wzajemnie zgodne. W razie błędu wersji
-ustaw zgodny zestaw według https://github.com/dotnet/macios/releases.
+## Przypięte wersje narzędzi
+
+Workflow używa runnera `macos-26` oraz zgodnego zestawu:
+
+- SDK .NET: `10.0.401`;
+- workload set: `10.0.401` (iOS SDK `26.5.10318`);
+- Xcode: `26.6`.
+
+Wydanie https://github.com/dotnet/macios/releases/tag/dotnet-10.0.1xx-xcode26.5-10318
+wskazuje workload set 10.0.401 jako zestaw dla Xcode 26.6.
+Wcześniej automatycznie pobierany iOS SDK 27.1.10018 wymagał Xcode 27.1,
+którego nie było na runnerze.
+
+Workflow tworzy na czas kompilacji global.json, aby wymusić użycie wybranego
+SDK nawet wtedy, gdy runner zawiera też nowsze wersje .NET. Nie dodaje tego
+pliku do repozytorium i nie zmienia lokalnego środowiska Windows.
+
+Te trzy wersje są zapisane bezpośrednio w sekcji env workflow i należy je
+aktualizować razem. Zmienne repozytorium IOS_DOTNET_VERSION,
+IOS_XCODE_VERSION i IOS_WORKLOAD_VERSION nie są już odczytywane.
 
 ## Połączenie z API
 
