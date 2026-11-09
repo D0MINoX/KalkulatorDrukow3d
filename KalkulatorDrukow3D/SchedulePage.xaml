@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:viewModels="clr-namespace:KalkulatorDrukow3D.ViewModels"
+             x:Class="KalkulatorDrukow3D.SchedulePage"
+             x:Name="PageRoot"
+             Title="Kolejka"
+             BackgroundColor="{AppThemeBinding Light=#F3F6FA, Dark=#101820}">
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="14" MaximumWidthRequest="900">
+            <VerticalStackLayout Spacing="5" Margin="4,12,4,4">
+                <Label Text="PLANOWANIE / 48 H" FontSize="11" CharacterSpacing="3" TextColor="#168C82" FontAttributes="Bold" />
+                <Label Text="Optymalna kolejka" FontSize="30" FontAttributes="Bold" />
+                <Label Text="Zgodność drukarek, pilność zamówień i wykorzystanie możliwości parku maszynowego." FontSize="13" />
+            </VerticalStackLayout>
+
+            <Border Padding="16" BackgroundColor="#123D43" StrokeThickness="0" StrokeShape="RoundRectangle 16">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="ZASADY PLANU" TextColor="#8DE0D2" FontSize="11" CharacterSpacing="2" />
+                    <Label Text="Start do 48 h od zamówienia ma najwyższy priorytet. Wydruki od 6 h są kierowane na start nocny 22:00–08:00, o ile nie zagrozi to terminowi." TextColor="White" FontSize="13" />
+                    <Label Text="Drukarki z komorą lub wielokolorem są oszczędzane dla zadań, które rzeczywiście ich wymagają." TextColor="White" FontSize="12" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Padding="14" BackgroundColor="{AppThemeBinding Light=White, Dark=#1C2834}"
+                    StrokeThickness="0" StrokeShape="RoundRectangle 14">
+                <VerticalStackLayout Spacing="4">
+                    <Label x:Name="StateLabel" Text="Zaloguj się do sklepu, aby utworzyć kolejkę." FontAttributes="Bold" />
+                    <Label x:Name="GeneratedAtLabel" FontSize="11" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                <Button Text="Zamówienia" Clicked="OrdersClicked" MinimumHeightRequest="52" CornerRadius="14"
+                        BackgroundColor="{AppThemeBinding Light=#E7EDF2, Dark=#1C2834}"
+                        TextColor="{AppThemeBinding Light=#24333A, Dark=White}" />
+                <Button Grid.Column="1" Text="Przelicz kolejkę" Clicked="CalculateClicked" MinimumHeightRequest="52"
+                        CornerRadius="14" BackgroundColor="#13766D" TextColor="White" />
+            </Grid>
+
+            <ActivityIndicator x:Name="BusyIndicator" IsVisible="False" IsRunning="False" Color="#13766D" />
+
+            <VerticalStackLayout x:Name="SchedulesSection" IsVisible="False" Spacing="10">
+                <Label Text="HARMONOGRAMY DRUKAREK" FontSize="11" CharacterSpacing="2" TextColor="#168C82" FontAttributes="Bold" />
+                <VerticalStackLayout x:Name="SchedulesList" Spacing="14"
+                                     BindableLayout.ItemsSource="{Binding Harmonogramy, Source={x:Reference PageRoot}}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="viewModels:HarmonogramDrukarkiViewModel">
+                            <Border Padding="18" BackgroundColor="{AppThemeBinding Light=White, Dark=#1C2834}"
+                                    StrokeThickness="0" StrokeShape="RoundRectangle 20">
+                                <VerticalStackLayout Spacing="10">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                        <VerticalStackLayout Spacing="2">
+                                            <Label Text="{Binding Nazwa}" FontSize="20" FontAttributes="Bold" />
+                                            <Label Text="{Binding Model}" FontSize="12" />
+                                        </VerticalStackLayout>
+                                        <Label Grid.Column="1" Text="{Binding Podsumowanie}" FontSize="11" VerticalOptions="Center" />
+                                    </Grid>
+                                    <BoxView HeightRequest="1" Color="{AppThemeBinding Light=#E7EDF2, Dark=#334350}" />
+                                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Przydzialy}" Spacing="9">
+                                        <BindableLayout.ItemTemplate>
+                                            <DataTemplate x:DataType="viewModels:PrzydzialKolejkiViewModel">
+                                                <Border Padding="12" BackgroundColor="{AppThemeBinding Light=#F3F6FA, Dark=#101820}"
+                                                        StrokeThickness="0" StrokeShape="RoundRectangle 12">
+                                                    <VerticalStackLayout Spacing="4">
+                                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                            <Label Text="{Binding NumerZamowienia}" TextColor="#168C82" FontAttributes="Bold" FontSize="11" />
+                                                            <Label Grid.Column="1" Text="{Binding PoraOpis}" TextColor="#168C82" FontAttributes="Bold" FontSize="10" />
+                                                        </Grid>
+                                                        <Label Text="{Binding NazwaZadania}" FontAttributes="Bold" LineBreakMode="TailTruncation" />
+                                                        <Label Text="{Binding TerminOpis}" FontSize="12" />
+                                                        <Label Text="{Binding WymaganiaOpis}" FontSize="11" />
+                                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                            <Label Text="{Binding IloscOpis}" FontSize="11" FontAttributes="Bold" />
+                                                            <Label Grid.Column="1" Text="{Binding CzasOpis, StringFormat='Czas łącznie: {0}'}" FontSize="11" />
+                                                        </Grid>
+                                                    </VerticalStackLayout>
+                                                </Border>
+                                            </DataTemplate>
+                                        </BindableLayout.ItemTemplate>
+                                    </VerticalStackLayout>
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+
+            <VerticalStackLayout x:Name="WarningsSection" IsVisible="False" Spacing="8">
+                <Label Text="OSTRZEŻENIA TERMINÓW" FontSize="11" CharacterSpacing="2" TextColor="#B54708" FontAttributes="Bold" />
+                <VerticalStackLayout x:Name="WarningsList" Spacing="8" BindableLayout.ItemsSource="{Binding Ostrzezenia, Source={x:Reference PageRoot}}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="viewModels:OstrzezeniePlanowaniaViewModel">
+                            <Border Padding="12" BackgroundColor="#FFF4E5" StrokeThickness="0" StrokeShape="RoundRectangle 12">
+                                <VerticalStackLayout Spacing="3">
+                                    <Label Text="{Binding Naglowek}" TextColor="#7A2E0E" FontAttributes="Bold" />
+                                    <Label Text="{Binding Opis}" TextColor="#7A2E0E" FontSize="12" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+
+            <VerticalStackLayout x:Name="UnassignedSection" IsVisible="False" Spacing="8">
+                <Label Text="NIEPRZYDZIELONE" FontSize="11" CharacterSpacing="2" TextColor="#B42318" FontAttributes="Bold" />
+                <VerticalStackLayout x:Name="UnassignedList" Spacing="8" BindableLayout.ItemsSource="{Binding Nieprzydzielone, Source={x:Reference PageRoot}}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="viewModels:NieprzydzieloneZadanieViewModel">
+                            <Border Padding="12" BackgroundColor="#FEECEB" StrokeThickness="0" StrokeShape="RoundRectangle 12">
+                                <VerticalStackLayout Spacing="3">
+                                    <Label Text="{Binding NumerZamowienia}" TextColor="#8A1C13" FontAttributes="Bold" FontSize="11" />
+                                    <Label Text="{Binding NazwaZadania}" TextColor="#8A1C13" FontAttributes="Bold" />
+                                    <Label Text="{Binding Powod}" TextColor="#8A1C13" FontSize="12" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

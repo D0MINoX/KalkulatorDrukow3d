@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:viewModels="clr-namespace:KalkulatorDrukow3D.ViewModels"
+             x:Class="KalkulatorDrukow3D.OrdersPage"
+             Title="Zamówienia"
+             BackgroundColor="{AppThemeBinding Light=#F3F6FA, Dark=#101820}">
+    <Grid Padding="16" RowDefinitions="Auto,*" RowSpacing="14" MaximumWidthRequest="900">
+        <VerticalStackLayout Spacing="10">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <VerticalStackLayout Spacing="3">
+                    <Label Text="KOLEJKA / API" FontSize="11" CharacterSpacing="3" TextColor="#168C82" FontAttributes="Bold" />
+                    <Label Text="Zamówienia sklepu" FontSize="29" FontAttributes="Bold" />
+                    <Label x:Name="ApiAddressLabel" FontSize="11" LineBreakMode="TailTruncation" />
+                </VerticalStackLayout>
+                <Button Grid.Column="1" Text="Ustawienia" Clicked="SettingsClicked" VerticalOptions="Center"
+                        BackgroundColor="{AppThemeBinding Light=#E7EDF2, Dark=#1C2834}"
+                        TextColor="{AppThemeBinding Light=#24333A, Dark=White}" CornerRadius="12" />
+            </Grid>
+
+            <Border x:Name="LoginPanel" Padding="16" BackgroundColor="{AppThemeBinding Light=White, Dark=#1C2834}"
+                    StrokeThickness="0" StrokeShape="RoundRectangle 18">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Logowanie administratora" FontSize="18" FontAttributes="Bold" />
+                    <Label Text="Hasło służy tylko do utworzenia sesji i nie jest zapisywane w aplikacji." FontSize="12" />
+                    <Entry x:Name="EmailEntry" Placeholder="E-mail" Keyboard="Email" ReturnType="Next" />
+                    <Entry x:Name="PasswordEntry" Placeholder="Hasło" IsPassword="True" ReturnType="Go" Completed="LoginCompleted" />
+                    <Button Text="Zaloguj i pobierz zamówienia" Clicked="LoginClicked" BackgroundColor="#13766D"
+                            TextColor="White" CornerRadius="12" MinimumHeightRequest="48" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border x:Name="SessionPanel" IsVisible="False" Padding="12" BackgroundColor="#123D43"
+                    StrokeThickness="0" StrokeShape="RoundRectangle 14">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                    <VerticalStackLayout Spacing="2">
+                        <Label x:Name="SessionLabel" TextColor="White" FontAttributes="Bold" />
+                        <Label x:Name="LastRefreshLabel" TextColor="#8DE0D2" FontSize="11" />
+                    </VerticalStackLayout>
+                    <Button Grid.Column="1" Text="Wyloguj" Clicked="LogoutClicked" Padding="12,6"
+                            BackgroundColor="#E7F3F0" TextColor="#13766D" CornerRadius="10" />
+                </Grid>
+            </Border>
+
+            <Grid x:Name="ListControls" IsVisible="False" ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <Picker x:Name="FilterPicker" Title="Zakres zamówień" SelectedIndexChanged="FilterChanged">
+                    <Picker.Items>
+                        <x:String>Wszystkie zamówienia</x:String>
+                        <x:String>Aktywna produkcja</x:String>
+                    </Picker.Items>
+                </Picker>
+                <Button Grid.Column="1" Text="Odśwież" Clicked="RefreshClicked" CornerRadius="12"
+                        BackgroundColor="{AppThemeBinding Light=#E7F3F0, Dark=#123D43}"
+                        TextColor="{AppThemeBinding Light=#13766D, Dark=#8DE0D2}" />
+            </Grid>
+        </VerticalStackLayout>
+
+        <Grid Grid.Row="1">
+            <RefreshView x:Name="OrdersRefreshView" Refreshing="OrdersRefreshing" IsVisible="False">
+                <CollectionView x:Name="OrdersList" SelectionMode="None">
+                    <CollectionView.Header>
+                        <Label x:Name="OrdersSummaryLabel" Margin="4,0,4,12" FontSize="13" FontAttributes="Bold" />
+                    </CollectionView.Header>
+                    <CollectionView.EmptyView>
+                        <Border Padding="22" BackgroundColor="{AppThemeBinding Light=White, Dark=#1C2834}"
+                                StrokeThickness="0" StrokeShape="RoundRectangle 18">
+                            <VerticalStackLayout Spacing="8">
+                                <Label Text="Brak zamówień w tym widoku" FontSize="20" FontAttributes="Bold" />
+                                <Label Text="Zmień filtr albo odśwież dane ze sklepu." FontSize="13" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </CollectionView.EmptyView>
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate x:DataType="viewModels:ZamowienieApiListItemViewModel">
+                            <Border Padding="18" Margin="0,0,0,14" BackgroundColor="{AppThemeBinding Light=White, Dark=#1C2834}"
+                                    StrokeThickness="0" StrokeShape="RoundRectangle 20">
+                                <VerticalStackLayout Spacing="10">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                        <VerticalStackLayout Spacing="2">
+                                            <Label Text="{Binding Numer}" FontSize="19" FontAttributes="Bold" />
+                                            <Label Text="{Binding Data}" FontSize="11" />
+                                        </VerticalStackLayout>
+                                        <Border Grid.Column="1" Padding="10,5" BackgroundColor="{AppThemeBinding Light=#E7F3F0, Dark=#123D43}"
+                                                StrokeThickness="0" StrokeShape="RoundRectangle 10">
+                                            <Label Text="{Binding StatusOpis}" FontSize="11" FontAttributes="Bold"
+                                                   TextColor="{AppThemeBinding Light=#13766D, Dark=#8DE0D2}" />
+                                        </Border>
+                                    </Grid>
+                                    <Label Text="{Binding Podsumowanie}" FontSize="13" />
+                                    <Label Text="{Binding KolejkaOpis}" FontSize="11" TextColor="#168C82" />
+                                    <BoxView HeightRequest="1" Color="{AppThemeBinding Light=#E7EDF2, Dark=#334350}" />
+
+                                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Pozycje}" Spacing="9">
+                                        <BindableLayout.ItemTemplate>
+                                            <DataTemplate x:DataType="viewModels:PozycjaApiListItemViewModel">
+                                                <Border Padding="12" BackgroundColor="{AppThemeBinding Light=#F3F6FA, Dark=#101820}"
+                                                        StrokeThickness="0" StrokeShape="RoundRectangle 12">
+                                                    <VerticalStackLayout Spacing="4">
+                                                        <Label Text="{Binding Nazwa}" FontAttributes="Bold" LineBreakMode="TailTruncation" />
+                                                        <Label Text="{Binding MaterialOpis}" FontSize="12" />
+                                                        <Label Text="{Binding WymiaryOpis}" FontSize="12" />
+                                                        <Label Text="{Binding UstawieniaOpis}" FontSize="11" />
+                                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                            <Label Text="{Binding IloscOpis}" FontSize="11" />
+                                                            <Label Grid.Column="1" Text="{Binding CzasOpis}" FontSize="11" />
+                                                        </Grid>
+                                                        <Label Text="{Binding KoloryOpis}" FontSize="11" TextColor="#168C82" />
+                                                    </VerticalStackLayout>
+                                                </Border>
+                                            </DataTemplate>
+                                        </BindableLayout.ItemTemplate>
+                                    </VerticalStackLayout>
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+            </RefreshView>
+
+            <VerticalStackLayout x:Name="BusyPanel" IsVisible="False" HorizontalOptions="Center" VerticalOptions="Center" Spacing="10">
+                <ActivityIndicator IsRunning="True" Color="#13766D" />
+                <Label Text="Pobieranie danych…" />
+            </VerticalStackLayout>
+        </Grid>
+    </Grid>
+</ContentPage>
