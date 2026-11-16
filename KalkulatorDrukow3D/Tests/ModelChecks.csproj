@@ -11,6 +11,7 @@
     <Compile Include="../Services/WynikKompatybilnosci.cs" />
     <Compile Include="../Services/SklepOrderMapper.cs" />
     <Compile Include="../Services/HarmonogramService.cs" />
+    <Compile Include="../Services/ProdukcjaService.cs" />
     <Compile Include="ModelChecks.cs.txt" />
   </ItemGroup>
 </Project>

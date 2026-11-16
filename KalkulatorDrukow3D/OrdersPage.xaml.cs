@@ -6,6 +6,7 @@ namespace KalkulatorDrukow3D;
 public partial class OrdersPage : ContentPage
 {
     private readonly SklepApiService api = App.GetService<SklepApiService>();
+    private readonly ZamowienieService zamowienia = App.GetService<ZamowienieService>();
     private readonly ApiConfigurationService configuration = App.GetService<ApiConfigurationService>();
     private IReadOnlyList<ZamowienieApiListItemViewModel> allOrders = [];
     private CancellationTokenSource? refreshLoopCancellation;
@@ -15,7 +16,6 @@ public partial class OrdersPage : ContentPage
     {
         InitializeComponent();
         FilterPicker.SelectedIndex = 0;
-        EmailEntry.Text = Preferences.Default.Get("api-admin-email", "");
     }
 
     protected override async void OnAppearing()
@@ -43,33 +43,6 @@ public partial class OrdersPage : ContentPage
         base.OnDisappearing();
     }
 
-    private async void LoginClicked(object? sender, EventArgs e) => await LoginAsync();
-    private async void LoginCompleted(object? sender, EventArgs e) => await LoginAsync();
-
-    private async Task LoginAsync()
-    {
-        if (busy) return;
-        SetBusy(true);
-        try
-        {
-            var result = await api.LoginAsync(EmailEntry.Text ?? "", PasswordEntry.Text ?? "");
-            Preferences.Default.Set("api-admin-email", EmailEntry.Text?.Trim() ?? "");
-            PasswordEntry.Text = "";
-            SessionLabel.Text = $"Zalogowano: {result.User?.Email}";
-            UpdateSessionPanels();
-            SetBusy(false);
-            await RefreshOrdersAsync();
-        }
-        catch (Exception ex) when (ex is ApiException or ArgumentException)
-        {
-            await DisplayAlertAsync("Logowanie", ex.Message, "OK");
-        }
-        finally
-        {
-            SetBusy(false);
-        }
-    }
-
     private async void LogoutClicked(object? sender, EventArgs e)
     {
         if (busy) return;
@@ -80,6 +53,7 @@ public partial class OrdersPage : ContentPage
             allOrders = [];
             OrdersList.ItemsSource = null;
             UpdateSessionPanels();
+            if (Window is { } window) window.Page = new AccountPage(api);
         }
         finally
         {
@@ -101,7 +75,7 @@ public partial class OrdersPage : ContentPage
         SetBusy(true);
         try
         {
-            var orders = await api.GetOrdersAsync();
+            var orders = await zamowienia.OdswiezZamowieniaAsync();
             allOrders = orders.Select(x => new ZamowienieApiListItemViewModel(x)).ToList();
             ApplyFilter();
             LastRefreshLabel.Text = $"Ostatnie odświeżenie: {DateTime.Now:HH:mm:ss}";
@@ -127,7 +101,8 @@ public partial class OrdersPage : ContentPage
             : allOrders.ToList();
 
         OrdersList.ItemsSource = visible;
-        OrdersSummaryLabel.Text = $"Zamówienia: {visible.Count} • zadania druku: {visible.Sum(x => x.Pozycje.Count)}";
+        VisibleOrderCount.Text = visible.Count.ToString();
+        VisibleTaskCount.Text = visible.Sum(x => x.Pozycje.Count).ToString();
     }
 
     private void UpdateSessionPanels()

@@ -6,6 +6,7 @@ public sealed record PrzydzialDruku
     public DateTimeOffset DataRozpoczecia { get; private set; }
     public DateTimeOffset DataZakonczenia { get; private set; }
     public ZadanieDruku Zadanie { get; init; } = new();
+    public bool UkrytyPoSynchronizacji { get; init; }
 
     [System.Text.Json.Serialization.JsonConstructor]
     public PrzydzialDruku(DateTimeOffset dataRozpoczecia, DateTimeOffset dataZakonczenia)

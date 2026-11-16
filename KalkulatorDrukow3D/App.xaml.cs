@@ -1,5 +1,7 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 
+using KalkulatorDrukow3D.Services;
+
 namespace KalkulatorDrukow3D
 {
     public partial class App : Application
@@ -12,14 +14,18 @@ namespace KalkulatorDrukow3D
             return services.GetRequiredService<T>();
         }
 
-        public App()
+        private readonly SklepApiService api;
+
+        public App(SklepApiService api)
         {
+            this.api = api;
             InitializeComponent();
+            UserAppTheme = AppTheme.Dark;
         }
 
         protected override Window CreateWindow(IActivationState? activationState)
         {
-            return new Window(new AppShell());
+            return new Window(new AccountPage(api));
         }
     }
 }

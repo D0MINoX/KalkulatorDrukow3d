@@ -1,181 +1,167 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using KalkulatorDrukow3D.Models;
 
 namespace KalkulatorDrukow3D.Services;
 
-public sealed class SklepApiService(ApiConfigurationService configurationService) : IDisposable
+public sealed record KontoKalkulatora(string Id, string Email, string SklepUrl, string SklepLogin);
+public sealed record RejestracjaKalkulatora(string Email, string Password, string ShopUrl, string ShopEmail, string ShopPassword);
+
+public sealed class SklepApiService : IDisposable
 {
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
+    private readonly HttpClient client = UtworzKlienta();
+    private string? token;
+    public KontoKalkulatora? CurrentUser { get; private set; }
+    public bool IsLoggedIn => CurrentUser is not null;
+
+    private static readonly Uri AdresApiKalkulatora =
+#if ANDROID
+        new("https://10.0.2.2:7240/");
+#else
+        new("https://localhost:7240/");
+#endif
+
+    public async Task ZarejestrujAsync(RejestracjaKalkulatora konto)
     {
-        PropertyNameCaseInsensitive = true
-    };
+        using var response = await WyslijAsync(HttpMethod.Post, "api/account/register", JsonContent.Create(konto));
+    }
 
-    private readonly ApiConfigurationService configurationService = configurationService;
-    private HttpClient? client;
-    private Uri? activeBaseAddress;
-
-    public bool IsLoggedIn { get; private set; }
-    public UzytkownikApi? CurrentUser { get; private set; }
-
-    public async Task<Uri> GetBaseAddressAsync() =>
-        (await configurationService.LoadAsync()).AdresApi
-        ?? throw new ApiException("Nie skonfigurowano adresu API.");
-
-    public async Task<WynikLogowaniaApi> LoginAsync(string email, string password, CancellationToken cancellationToken = default)
+    public async Task ZalogujAsync(string email, string password)
     {
-        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrEmpty(password))
-            throw new ArgumentException("Podaj e-mail i hasło administratora.");
+        using var response = await WyslijAsync(HttpMethod.Post, "api/account/login",
+            JsonContent.Create(new { Email = email.Trim(), Password = password }));
+        var sesja = await OdczytajAsync<TokenResponse>(response);
+        if (string.IsNullOrWhiteSpace(sesja.AccessToken))
+            throw new ApiException("Serwer nie zwrócił sesji.");
+        using var profile = await WyslijAsync(HttpMethod.Get, "api/account/me", authorization: sesja.AccessToken);
+        var konto = await OdczytajAsync<KontoKalkulatora>(profile);
+        token = sesja.AccessToken;
+        CurrentUser = konto;
+    }
 
-        var httpClient = await GetClientAsync();
-        HttpResponseMessage response;
-        try
-        {
-            response = await httpClient.PostAsJsonAsync(
-                "api/auth/login",
-                new { Email = email.Trim(), Password = password },
-                JsonOptions,
-                cancellationToken);
-        }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
-        {
-            throw CreateConnectionException(ex);
-        }
+    public Task LogoutAsync()
+    {
+        token = null;
+        CurrentUser = null;
+        return Task.CompletedTask;
+    }
 
-        using (response)
-        {
-            if (response.StatusCode == HttpStatusCode.Unauthorized)
-                throw new ApiException("Nieprawidłowy e-mail lub hasło.", response.StatusCode);
-            if (!response.IsSuccessStatusCode)
-                throw new ApiException($"Logowanie nie powiodło się (HTTP {(int)response.StatusCode}).", response.StatusCode);
-
-            var result = await response.Content.ReadFromJsonAsync<WynikLogowaniaApi>(JsonOptions, cancellationToken)
-                ?? throw new ApiException("API zwróciło pustą odpowiedź logowania.");
-
-            if (result.User?.IsAdmin != true)
-            {
-                await LogoutAsync(cancellationToken);
-                throw new ApiException("To konto nie ma uprawnień administratora.", HttpStatusCode.Forbidden);
-            }
-
-            IsLoggedIn = true;
-            CurrentUser = result.User;
-            return result;
-        }
+    public Task<Uri> GetBaseAddressAsync()
+    {
+        var konto = CurrentUser ?? throw new ApiException("Zaloguj się do kalkulatora.");
+        return Task.FromResult(new UriBuilder(konto.SklepUrl) { Path = $"/konta/{konto.Id}" }.Uri);
     }
 
     public async Task<IReadOnlyList<ZamowienieApi>> GetOrdersAsync(CancellationToken cancellationToken = default)
     {
-        var httpClient = await GetClientAsync();
-        HttpResponseMessage response;
+        using var response = await WyslijZSesjaAsync(HttpMethod.Get, "api/orders", cancellationToken: cancellationToken);
+        return await OdczytajAsync<List<ZamowienieApi>>(response, cancellationToken);
+    }
+
+    public async Task ZapiszDostepDoSklepuAsync(string url, string email, string password)
+    {
+        using var response = await WyslijZSesjaAsync(HttpMethod.Put, "api/account/shop",
+            JsonContent.Create(new { ShopUrl = url, ShopEmail = email, ShopPassword = password }));
+        CurrentUser = await OdczytajAsync<KontoKalkulatora>(response);
+    }
+
+    public async Task ZmienStatusZamowieniaAsync(Uri sklep, int id, string status)
+    {
+        if (sklep != await GetBaseAddressAsync())
+            throw new ApiException("Konto kalkulatora lub sklep uległy zmianie.");
+        using var response = await WyslijZSesjaAsync(HttpMethod.Patch, $"api/orders/{id}/status",
+            JsonContent.Create(new { Status = status }));
+    }
+
+    public async Task<IReadOnlyList<Drukarka>> PobierzDrukarkiAsync()
+    {
+        using var response = await WyslijZSesjaAsync(HttpMethod.Get, "api/printers");
+        return await OdczytajAsync<List<Drukarka>>(response);
+    }
+
+    public async Task ZapiszDrukarkeAsync(Drukarka drukarka, bool import = false)
+    {
+        using var response = await WyslijZSesjaAsync(import ? HttpMethod.Post : HttpMethod.Put,
+            import ? "api/printers/import" : $"api/printers/{drukarka.Id}", JsonContent.Create(drukarka));
+    }
+
+    public async Task UsunDrukarkeAsync(Guid id)
+    {
+        using var response = await WyslijZSesjaAsync(HttpMethod.Delete, $"api/printers/{id}");
+    }
+
+    private async Task<HttpResponseMessage> WyslijZSesjaAsync(HttpMethod method, string path,
+        HttpContent? content = null, CancellationToken cancellationToken = default)
+    {
+        var sesja = token;
+        if (sesja is null)
+        {
+            content?.Dispose();
+            throw new ApiException("Zaloguj się do kalkulatora.");
+        }
         try
         {
-            response = await httpClient.GetAsync("api/admin/orders", cancellationToken);
+            return await WyslijAsync(method, path, content, sesja, cancellationToken);
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        catch (ApiException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized && token == sesja)
         {
-            throw CreateConnectionException(ex);
-        }
-
-        using (response)
-        {
-            if (response.StatusCode == HttpStatusCode.Unauthorized)
-            {
-                IsLoggedIn = false;
-                CurrentUser = null;
-                throw new ApiException("Sesja wygasła. Zaloguj się ponownie.", response.StatusCode);
-            }
-            if (response.StatusCode == HttpStatusCode.Forbidden)
-                throw new ApiException("Konto nie ma dostępu do zamówień administratora.", response.StatusCode);
-            if (!response.IsSuccessStatusCode)
-                throw new ApiException($"Nie udało się pobrać zamówień (HTTP {(int)response.StatusCode}).", response.StatusCode);
-
-            return await response.Content.ReadFromJsonAsync<List<ZamowienieApi>>(JsonOptions, cancellationToken) ?? [];
+            await LogoutAsync();
+            throw new ApiException("Sesja wygasła. Zaloguj się ponownie.", ex.StatusCode);
         }
     }
 
-    public async Task<HttpStatusCode> CheckConnectionAsync(CancellationToken cancellationToken = default)
+    private async Task<HttpResponseMessage> WyslijAsync(HttpMethod method, string path,
+        HttpContent? content = null, string? authorization = null, CancellationToken ct = default)
     {
-        var httpClient = await GetClientAsync();
+        using var request = new HttpRequestMessage(method, new Uri(AdresApiKalkulatora, path)) { Content = content };
+        if (authorization is not null)
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", authorization);
         try
         {
-            using var response = await httpClient.GetAsync("api/admin/orders", cancellationToken);
-            return response.StatusCode;
+            var response = await client.SendAsync(request, ct);
+            if (response.IsSuccessStatusCode) return response;
+            using (response)
+            {
+                BladApi? error = null;
+                try { error = await response.Content.ReadFromJsonAsync<BladApi>(ct); }
+                catch (Exception ex) when (ex is JsonException or NotSupportedException) { }
+                throw new ApiException(error?.Message ?? $"API kalkulatora odpowiedziało kodem HTTP {(int)response.StatusCode}.",
+                    response.StatusCode);
+            }
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        catch (Exception ex) when (ex is HttpRequestException || (ex is TaskCanceledException && !ct.IsCancellationRequested))
         {
-            throw CreateConnectionException(ex);
+            throw new ApiException($"Nie można połączyć się z API kalkulatora ({AdresApiKalkulatora}). Sprawdź, czy serwer działa.", innerException: ex);
         }
     }
 
-    public async Task LogoutAsync(CancellationToken cancellationToken = default)
+    private static async Task<T> OdczytajAsync<T>(HttpResponseMessage response, CancellationToken ct = default)
     {
-        if (client is not null && IsLoggedIn)
+        try
         {
-            try
-            {
-                using var response = await client.PostAsync("api/auth/logout", null, cancellationToken);
-            }
-            catch (HttpRequestException)
-            {
-                // Lokalna sesja i tak zostanie usunięta poniżej.
-            }
+            return await response.Content.ReadFromJsonAsync<T>(ct)
+                ?? throw new ApiException("API kalkulatora zwróciło pustą odpowiedź.");
         }
-
-        ResetClient();
+        catch (Exception ex) when (ex is JsonException or NotSupportedException)
+        {
+            throw new ApiException("API kalkulatora zwróciło nieprawidłową odpowiedź.", innerException: ex);
+        }
     }
 
-    public void ConfigurationChanged() => ResetClient();
-
-    private async Task<HttpClient> GetClientAsync()
+    private static HttpClient UtworzKlienta()
     {
-        var configuration = await configurationService.LoadAsync();
-        ApiConfigurationService.Validate(configuration);
-        var baseAddress = EnsureTrailingSlash(configuration.AdresApi!);
-
-        if (client is not null && activeBaseAddress == baseAddress)
-            return client;
-
-        ResetClient();
-        var handler = new HttpClientHandler
-        {
-            CookieContainer = new CookieContainer(),
-            UseCookies = true,
-            AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate
-        };
-
+        var handler = new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false };
 #if DEBUG
         handler.ServerCertificateCustomValidationCallback = (request, _, _, errors) =>
-            errors == System.Net.Security.SslPolicyErrors.None || IsLocalDevelopmentHost(request.RequestUri?.Host);
+            errors == System.Net.Security.SslPolicyErrors.None ||
+            (request.RequestUri?.Host is "localhost" or "127.0.0.1" or "10.0.2.2" && request.RequestUri.Port == 7240);
 #endif
-
-        client = new HttpClient(handler)
-        {
-            BaseAddress = baseAddress,
-            Timeout = TimeSpan.FromSeconds(30)
-        };
-        activeBaseAddress = baseAddress;
-        return client;
+        return new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(45) };
     }
 
-    private static Uri EnsureTrailingSlash(Uri address) =>
-        address.AbsoluteUri.EndsWith('/') ? address : new Uri(address.AbsoluteUri + "/");
-
-    private static bool IsLocalDevelopmentHost(string? host) =>
-        host is "localhost" or "127.0.0.1" or "10.0.2.2";
-
-    private static ApiException CreateConnectionException(Exception innerException) =>
-        new("Nie można połączyć się z API. Sprawdź adres i upewnij się, że sklep jest uruchomiony.", null, innerException);
-
-    private void ResetClient()
-    {
-        client?.Dispose();
-        client = null;
-        activeBaseAddress = null;
-        IsLoggedIn = false;
-        CurrentUser = null;
-    }
-
-    public void Dispose() => ResetClient();
+    public void Dispose() => client.Dispose();
+    private sealed record TokenResponse(string AccessToken);
+    private sealed record BladApi(string Message);
 }

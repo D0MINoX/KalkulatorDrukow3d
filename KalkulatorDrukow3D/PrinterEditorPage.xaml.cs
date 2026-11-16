@@ -126,7 +126,7 @@ public partial class PrinterEditorPage : ContentPage
         busy = true;
         Content.IsEnabled = false;
         try { await operation(); await Navigation.PopAsync(); }
-        catch (Exception) { ShowError("Nie udało się zapisać zmian. Sprawdź dostępne miejsce i spróbuj ponownie."); }
+        catch (ApiException ex) { ShowError(ex.Message); }
         finally { busy = false; Content.IsEnabled = true; }
     }
     private void ShowError(string message) { error.Text = message; error.IsVisible = true; }

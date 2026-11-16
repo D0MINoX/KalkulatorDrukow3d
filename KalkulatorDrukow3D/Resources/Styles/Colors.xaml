@@ -5,7 +5,28 @@
 
     <!-- Note: For Android please see also Platforms\Android\Resources\values\colors.xml -->
 
-    <Color x:Key="Primary">#13766D</Color>
+    <Color x:Key="StudioCanvas">#040817</Color>
+    <Color x:Key="StudioPanel">#111827</Color>
+    <Color x:Key="StudioNav">#0E1526</Color>
+    <Color x:Key="StudioInput">#080E1D</Color>
+    <Color x:Key="StudioLine">#253249</Color>
+    <Color x:Key="StudioInputLine">#35445C</Color>
+    <Color x:Key="StudioText">#F1F5F9</Color>
+    <Color x:Key="StudioMuted">#A6B7CD</Color>
+    <Color x:Key="StudioAction">#2563EB</Color>
+    <Color x:Key="StudioLink">#81B9FF</Color>
+    <Color x:Key="StudioBadge">#142747</Color>
+    <Color x:Key="StudioSuccess">#45E0B1</Color>
+    <Color x:Key="StudioWarning">#FCD28A</Color>
+    <Color x:Key="StudioWarningPanel">#2D2217</Color>
+    <Color x:Key="StudioDanger">#FFABB2</Color>
+    <Color x:Key="StudioDangerPanel">#321B27</Color>
+    <Color x:Key="StudioDelete">#A72E46</Color>
+    <Color x:Key="StudioPurple">#BEA6FF</Color>
+    <Color x:Key="StudioCyan">#45D8F2</Color>
+    <Color x:Key="StudioSecondary">#202C3E</Color>
+
+    <Color x:Key="Primary">#2563EB</Color>
     <Color x:Key="PrimaryDark">#8DE0D2</Color>
     <Color x:Key="PrimaryDarkText">#242424</Color>
     <Color x:Key="Secondary">#E7F3F0</Color>

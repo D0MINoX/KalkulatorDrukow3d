@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="KalkulatorDrukow3D.AccountPage" Title="Konto kalkulatora"
+             HideSoftInputOnTapped="True">
+    <ScrollView>
+        <VerticalStackLayout Padding="20,32" Spacing="14" MaximumWidthRequest="520">
+            <Label Text="3DP-Studio" TextColor="{StaticResource StudioLink}" FontAttributes="Bold" />
+            <Label x:Name="Heading" Text="Logowanie do kalkulatora" FontSize="26" FontAttributes="Bold" />
+            <Border Padding="16" BackgroundColor="{StaticResource StudioPanel}">
+                <VerticalStackLayout Spacing="9">
+                    <Label Text="E-mail konta kalkulatora" />
+                    <Entry x:Name="Email" Keyboard="Email" MaxLength="254" />
+                    <Label Text="Hasło konta kalkulatora" />
+                    <Entry x:Name="Password" IsPassword="True" MaxLength="128" />
+                </VerticalStackLayout>
+            </Border>
+            <Border x:Name="ShopFields" IsVisible="False" Padding="16" BackgroundColor="{StaticResource StudioPanel}">
+                <VerticalStackLayout Spacing="9">
+                    <Label Text="Dostęp do zamówień sklepu" FontSize="17" FontAttributes="Bold" />
+                    <Label Text="Adres HTTPS sklepu widziany z serwera kalkulatora" />
+                    <Entry x:Name="ShopAddress" Keyboard="Url" Placeholder="https://localhost:7109/" />
+                    <Label Text="E-mail administratora sklepu" />
+                    <Entry x:Name="ShopEmail" Keyboard="Email" MaxLength="254" />
+                    <Label Text="Hasło konta sklepu" />
+                    <Entry x:Name="ShopPassword" IsPassword="True" MaxLength="256" />
+                </VerticalStackLayout>
+            </Border>
+            <Label x:Name="Message" IsVisible="False" />
+            <Button x:Name="Submit" Text="Zaloguj się" Clicked="SubmitClicked" />
+            <Button x:Name="Toggle" Text="Utwórz konto" Clicked="ToggleClicked" BackgroundColor="{StaticResource StudioSecondary}" />
+            <ActivityIndicator x:Name="Busy" IsVisible="False" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

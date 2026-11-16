@@ -71,6 +71,6 @@
 	</ItemGroup>
 
     <ItemGroup>
-        <Compile Remove="Tests\**\*.cs" />
+        <Compile Remove="Tests\**\*.cs;Backend\**\*.cs" />
     </ItemGroup>
 </Project>

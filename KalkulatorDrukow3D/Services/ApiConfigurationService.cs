@@ -1,63 +1,26 @@
-using System.Text.Json;
 using KalkulatorDrukow3D.Models;
 
 namespace KalkulatorDrukow3D.Services;
 
-public sealed class ApiConfigurationService
+public sealed class ApiConfigurationService(SklepApiService api)
 {
-    private const string FileName = "api-config.json";
-    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
-
-    public string FilePath => Path.Combine(FileSystem.AppDataDirectory, FileName);
-
-    public async Task<KonfiguracjaApi> LoadAsync()
+    public Task<KonfiguracjaApi> LoadAsync()
     {
-        if (!File.Exists(FilePath))
-            return CreateDefault();
-
-        try
+        var konto = api.CurrentUser;
+        return Task.FromResult(new KonfiguracjaApi
         {
-            await using var stream = File.OpenRead(FilePath);
-            var configuration = await JsonSerializer.DeserializeAsync<KonfiguracjaApi>(stream, JsonOptions);
-            return configuration?.AdresApi is null ? CreateDefault() : configuration;
-        }
-        catch (JsonException ex)
-        {
-            throw new InvalidDataException("Plik konfiguracji API jest uszkodzony.", ex);
-        }
+            AdresApi = konto is null ? null : new Uri(konto.SklepUrl),
+            InterwalOdswiezania = TimeSpan.FromMinutes(konto is null ? 5 : Preferences.Default.Get(Klucz(konto), 5))
+        });
     }
 
-    public async Task SaveAsync(KonfiguracjaApi configuration)
+    public void ZapiszInterwal(int minutes)
     {
-        ArgumentNullException.ThrowIfNull(configuration);
-        Validate(configuration);
-
-        var directory = Path.GetDirectoryName(FilePath);
-        if (!string.IsNullOrWhiteSpace(directory))
-            Directory.CreateDirectory(directory);
-
-        await using var stream = File.Create(FilePath);
-        await JsonSerializer.SerializeAsync(stream, configuration, JsonOptions);
+        if (minutes is < 1 or > 1440)
+            throw new ArgumentException("Podaj interwał od 1 do 1440 minut.");
+        var konto = api.CurrentUser ?? throw new ApiException("Zaloguj się do kalkulatora.");
+        Preferences.Default.Set(Klucz(konto), minutes);
     }
 
-    public static KonfiguracjaApi CreateDefault() => new()
-    {
-#if ANDROID
-        AdresApi = new Uri("https://10.0.2.2:7109/"),
-#else
-        AdresApi = new Uri("https://localhost:7109/"),
-#endif
-        InterwalOdswiezania = TimeSpan.FromMinutes(5)
-    };
-
-    public static void Validate(KonfiguracjaApi configuration)
-    {
-        if (configuration.AdresApi is null ||
-            !configuration.AdresApi.IsAbsoluteUri ||
-            (configuration.AdresApi.Scheme != Uri.UriSchemeHttp && configuration.AdresApi.Scheme != Uri.UriSchemeHttps))
-            throw new ArgumentException("Podaj pełny adres rozpoczynający się od http:// lub https://.");
-
-        if (configuration.InterwalOdswiezania <= TimeSpan.Zero)
-            throw new ArgumentException("Interwał odświeżania musi być większy od zera.");
-    }
+    private static string Klucz(KontoKalkulatora konto) => $"kalkulator-refresh-{konto.Id}";
 }

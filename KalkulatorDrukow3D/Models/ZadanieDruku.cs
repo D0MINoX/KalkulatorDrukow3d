@@ -5,6 +5,7 @@ public enum StatusZadaniaDruku { Oczekuje, Zaplanowane, Drukuje, Ukonczone, Nieu
 public sealed record ZadanieDruku
 {
     public string Nazwa { get; init; } = "";
+    public int? IdPozycjiSklepu { get; init; }
     public string Material { get; init; } = "";
     public List<string> WymaganeMaterialy { get; init; } = [];
     public decimal SzerokoscMm { get; init; }

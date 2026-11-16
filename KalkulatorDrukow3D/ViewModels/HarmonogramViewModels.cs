@@ -5,13 +5,15 @@ namespace KalkulatorDrukow3D.ViewModels;
 
 public sealed class HarmonogramDrukarkiViewModel
 {
-    public HarmonogramDrukarkiViewModel(Drukarka drukarka, Harmonogram harmonogram)
+    public HarmonogramDrukarkiViewModel(Drukarka drukarka, Harmonogram harmonogram, bool zatwierdzony)
     {
         Nazwa = drukarka.Nazwa;
         Model = drukarka.Model;
+        var wolna = drukarka.Status == StatusDrukarki.Aktywna &&
+            harmonogram.ListaPrzydzialow.All(x => x.Zadanie.Status != StatusZadaniaDruku.Drukuje);
         Przydzialy = harmonogram.ListaPrzydzialow
             .OrderBy(x => x.DataRozpoczecia)
-            .Select(x => new PrzydzialKolejkiViewModel(x))
+            .Select(x => new PrzydzialKolejkiViewModel(x, zatwierdzony, wolna))
             .ToList();
     }
 
@@ -26,13 +28,23 @@ public sealed class HarmonogramDrukarkiViewModel
 
 public sealed class PrzydzialKolejkiViewModel
 {
-    public PrzydzialKolejkiViewModel(PrzydzialDruku przydzial)
+    public PrzydzialKolejkiViewModel(PrzydzialDruku przydzial, bool zatwierdzony, bool wolna)
     {
         Przydzial = przydzial;
         Czas = przydzial.DataZakonczenia - przydzial.DataRozpoczecia;
+        MoznaRozpoczac = zatwierdzony && wolna && przydzial.Zadanie.Status == StatusZadaniaDruku.Zaplanowane;
+        MoznaZakonczyc = zatwierdzony && przydzial.Zadanie.Status == StatusZadaniaDruku.Drukuje;
     }
 
     public PrzydzialDruku Przydzial { get; }
+    public bool MoznaRozpoczac { get; }
+    public bool MoznaZakonczyc { get; }
+    public string StatusOpis => Przydzial.Zadanie.Status switch
+    {
+        StatusZadaniaDruku.Drukuje => "W druku",
+        StatusZadaniaDruku.Ukonczone => "Zakończony",
+        _ => "Zaplanowany"
+    };
     public TimeSpan Czas { get; }
     public string NumerZamowienia => Przydzial.Zadanie.Zamowienie.NumerZewnetrzny;
     public string NazwaZadania => Przydzial.Zadanie.Nazwa;

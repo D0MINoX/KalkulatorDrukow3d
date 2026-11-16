@@ -1,0 +1,9 @@
+{
+  "profiles": {
+    "Kalkulator3D.Api": {
+      "commandName": "Project",
+      "applicationUrl": "https://localhost:7240",
+      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development" }
+    }
+  }
+}

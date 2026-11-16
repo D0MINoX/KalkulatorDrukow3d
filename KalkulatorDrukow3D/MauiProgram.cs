@@ -26,6 +26,8 @@ namespace KalkulatorDrukow3D
             builder.Services.AddSingleton<DrukarkaService>();
             builder.Services.AddSingleton<KompatybilnoscService>();
             builder.Services.AddSingleton<HarmonogramService>();
+            builder.Services.AddSingleton<ZamowienieService>();
+            builder.Services.AddSingleton(_ => new ProdukcjaService(FileSystem.AppDataDirectory));
 
             return builder.Build();
         }

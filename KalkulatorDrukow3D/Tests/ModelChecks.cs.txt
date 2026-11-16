@@ -146,4 +146,59 @@ var urgent = planner.UtworzOptymalnaKolejke(
     [simplePrinter], planningStart);
 Check(urgent.Harmonogramy[0].ListaPrzydzialow[0].DataRozpoczecia == planningStart);
 
-Console.WriteLine("PASS: JSON migration, models, compatibility, API mapping and optimized scheduling.");
+var productionOrder = new ZamowienieApi
+{
+    Id = 120, Status = "Accepted", OrderNumber = "PRODUCTION",
+    Items = [apiItem with { Id = 501 }, apiItem with { Id = 502 }]
+};
+var jobOrder = SklepOrderMapper.ToOrder(productionOrder);
+var firstJob = new PrzydzialDruku(planningStart, planningStart.AddHours(3))
+{
+    Zadanie = SklepOrderMapper.ToPrintTask(productionOrder.Items[0], jobOrder) with { Status = StatusZadaniaDruku.Ukonczone }
+};
+var secondJob = new PrzydzialDruku(planningStart.AddHours(3), planningStart.AddHours(6))
+{
+    Zadanie = SklepOrderMapper.ToPrintTask(productionOrder.Items[1], jobOrder) with { Status = StatusZadaniaDruku.Zaplanowane }
+};
+var printingOrder = productionOrder with { Status = "Printing" };
+Check(ProdukcjaService.StatusDoWyslania(productionOrder, [firstJob]) == "Printing");
+Check(ProdukcjaService.StatusDoWyslania(printingOrder, [firstJob, secondJob]) is null);
+Check(ProdukcjaService.CzyMoznaPlanowac(printingOrder, new HashSet<int?> { 120 }));
+Check(!ProdukcjaService.CzyMoznaPlanowac(printingOrder, new HashSet<int?>()));
+var partialSchedule = new Harmonogram { ListaPrzydzialow = [firstJob, secondJob] };
+var confirmedPrinting = new Dictionary<int, string> { [productionOrder.Id] = "Printing" };
+var hiddenPartial = ProdukcjaService.Przydzialy(
+    ProdukcjaService.UkryjZsynchronizowane([partialSchedule], confirmedPrinting)).ToList();
+Check(hiddenPartial.Where(ProdukcjaService.WidocznyWKolejce).Single().Id == secondJob.Id);
+Check(ProdukcjaService.MaPostep(hiddenPartial[0]) && ProdukcjaService.WidocznyWKolejce(firstJob));
+var unconfirmed = new Dictionary<int, string> { [productionOrder.Id] = "Accepted" };
+var beforeSync = ProdukcjaService.UkryjZsynchronizowane([partialSchedule], unconfirmed).Single();
+Check(beforeSync.ListaPrzydzialow.All(ProdukcjaService.WidocznyWKolejce));
+secondJob.Zadanie.Status = StatusZadaniaDruku.Ukonczone;
+Check(ProdukcjaService.StatusDoWyslania(printingOrder, [firstJob, secondJob]) == "Ready");
+Check(ProdukcjaService.StatusDoWyslania(productionOrder with { Status = "Shipped" }, [firstJob, secondJob]) is null);
+
+var testDirectory = Directory.CreateTempSubdirectory();
+try
+{
+    var storage = new ProdukcjaService(testDirectory.FullName);
+    var shop = new Uri("https://shop.example/");
+    var savedSchedule = new Harmonogram { DrukarkaId = simplePrinter.Id, ListaPrzydzialow = [firstJob, secondJob] };
+    var confirmedReady = new Dictionary<int, string> { [productionOrder.Id] = "Ready" };
+    await storage.ZapiszAsync(shop, [savedSchedule]);
+    var oldQueue = await storage.WczytajAsync(shop);
+    Check(ProdukcjaService.Przydzialy(oldQueue).All(ProdukcjaService.WidocznyWKolejce));
+    await storage.ZapiszAsync(shop, ProdukcjaService.UkryjZsynchronizowane(oldQueue, confirmedReady));
+    var restored = ProdukcjaService.Przydzialy(await storage.WczytajAsync(shop)).ToList();
+    Check(restored[0].Id == firstJob.Id && restored[0].Zadanie.LiczbaSztuk == 2);
+    Check(ProdukcjaService.StatusDoWyslania(printingOrder, restored) == "Ready");
+    Check(!restored.Any(ProdukcjaService.WidocznyWKolejce));
+    Check((await storage.WczytajAsync(new Uri("https://other.example/"))).Count == 0);
+}
+finally
+{
+    foreach (var file in testDirectory.GetFiles()) file.Delete();
+    testDirectory.Delete();
+}
+
+Console.WriteLine("PASS: models, scheduling, production status and queue persistence.");

@@ -15,6 +15,7 @@ public static class SklepOrderMapper
         ArgumentNullException.ThrowIfNull(source);
         return new Zamowienie
         {
+            IdSklepu = source.Id,
             NumerZewnetrzny = source.OrderNumber,
             Status = MapOrderStatus(source.Status)
         };
@@ -30,6 +31,7 @@ public static class SklepOrderMapper
         return new ZadanieDruku(hours > 0 ? TimeSpan.FromHours((double)hours) : null)
         {
             Nazwa = string.IsNullOrWhiteSpace(source.OriginalFileName) ? $"Pozycja {source.Id}" : source.OriginalFileName,
+            IdPozycjiSklepu = source.Id,
             Material = source.MaterialName,
             WymaganeMaterialy = materials,
             SzerokoscMm = source.SizeX ?? 0,

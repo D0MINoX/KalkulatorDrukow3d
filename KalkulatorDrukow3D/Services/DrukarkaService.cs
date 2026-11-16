@@ -3,43 +3,44 @@ using KalkulatorDrukow3D.Models;
 
 namespace KalkulatorDrukow3D.Services;
 
-public sealed class DrukarkaService
+public sealed class DrukarkaService(SklepApiService api)
 {
     private readonly string path = Path.Combine(FileSystem.AppDataDirectory, "printers.json");
-    public string FilePath => path;
-    public IReadOnlyList<Drukarka> Printers { get; private set; } = new List<Drukarka>();
+    public IReadOnlyList<Drukarka> Printers { get; private set; } = [];
+    public bool JestPlikDoImportu => File.Exists(path);
 
-    public async Task<string> ReadJsonAsync() =>
-        File.Exists(path) ? await File.ReadAllTextAsync(path) : "[]";
+    public async Task LoadAsync() => Printers = await api.PobierzDrukarkiAsync();
 
-    public async Task LoadAsync()
+    public async Task SaveAsync(Drukarka printer)
     {
-        if (!File.Exists(path)) return;
-        var rawJson = await File.ReadAllTextAsync(path);
-        var normalized = PrinterJsonMigration.Normalize(rawJson);
-        var data = JsonSerializer.Deserialize<List<Drukarka>>(normalized.Json)
-            ?? throw new InvalidDataException("Brak listy drukarek.");
-        if (data.Any(p => p is null || p.Parametry is null || p.Parametry.Materialy is null) || data.Select(p => p.Id).Distinct().Count() != data.Count)
-            throw new InvalidDataException("Nieprawidłowa lista drukarek.");
-        var printers = data.Select(p => p with { Parametry = p.Parametry with {
-            SredniceDysz = p.Parametry.SredniceDysz is { Count: > 0 } ? p.Parametry.SredniceDysz : [p.Parametry.SrednicaDyszy]
-        } }).ToList();
-
-        if (normalized.Migrated)
-            await PersistAsync(printers);
-        else
-            Printers = printers;
+        await api.ZapiszDrukarkeAsync(printer);
+        Printers = Printers.Where(x => x.Id != printer.Id).Append(printer).OrderBy(x => x.Nazwa).ToList();
     }
 
-    public Task SaveAsync(Drukarka printer) => PersistAsync(Printers.Where(p => p.Id != printer.Id).Append(printer).OrderBy(p => p.Nazwa).ToList());
-    public Task DeleteAsync(Guid id) => PersistAsync(Printers.Where(p => p.Id != id).ToList());
-
-    private async Task PersistAsync(List<Drukarka> printers)
+    public async Task DeleteAsync(Guid id)
     {
-        var temporary = path + ".tmp";
-        await File.WriteAllTextAsync(temporary, JsonSerializer.Serialize(printers, new JsonSerializerOptions { WriteIndented = true }));
-        File.Move(temporary, path, overwrite: true);
-        Printers = printers;
+        await api.UsunDrukarkeAsync(id);
+        Printers = Printers.Where(x => x.Id != id).ToList();
+    }
+
+    public async Task ImportujLokalneAsync()
+    {
+        var raw = await File.ReadAllTextAsync(path);
+        var data = JsonSerializer.Deserialize<List<Drukarka>>(PrinterJsonMigration.Normalize(raw).Json)
+            ?? throw new InvalidDataException("Brak listy drukarek.");
+        if (data.Any(p => p is null || p.Parametry is null || p.Parametry.Materialy is null) ||
+            data.Select(p => p.Id).Distinct().Count() != data.Count)
+            throw new InvalidDataException("Nieprawidłowa lista drukarek.");
+        foreach (var printer in data)
+        {
+            var parametry = printer.Parametry;
+            var normalized = parametry with
+            {
+                SredniceDysz = parametry.SredniceDysz is { Count: > 0 } ? parametry.SredniceDysz : [parametry.SrednicaDyszy]
+            };
+            await api.ZapiszDrukarkeAsync(printer with { Parametry = normalized }, import: true);
+        }
+        await LoadAsync();
     }
 }
 

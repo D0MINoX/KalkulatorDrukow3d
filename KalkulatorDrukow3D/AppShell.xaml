@@ -4,7 +4,30 @@
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:local="clr-namespace:KalkulatorDrukow3D"
-    Title="KalkulatorDrukow3D">
+    Title="3DP-Studio"
+    FlyoutBackgroundColor="{StaticResource StudioNav}">
+
+    <Shell.FlyoutHeader>
+        <Grid Padding="20,22" ColumnDefinitions="40,*" ColumnSpacing="12">
+            <Border WidthRequest="40" HeightRequest="40" StrokeThickness="0"
+                    StrokeShape="RoundRectangle 11">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,1" EndPoint="1,0">
+                        <GradientStop Color="{StaticResource StudioAction}" Offset="0" />
+                        <GradientStop Color="#089A9D" Offset="1" />
+                    </LinearGradientBrush>
+                </Border.Background>
+                <Path Data="M12,2 L21,7 L21,17 L12,22 L3,17 L3,7 Z M3,7 L12,12 L21,7 M12,12 L12,22"
+                      WidthRequest="22" HeightRequest="22" Aspect="Uniform"
+                      Stroke="White" StrokeThickness="2"
+                      HorizontalOptions="Center" VerticalOptions="Center" />
+            </Border>
+            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+                <Label Text="3DP-Studio" FontSize="19" FontAttributes="Bold" />
+                <Label Text="Panel produkcji" FontSize="12" TextColor="{StaticResource StudioMuted}" />
+            </VerticalStackLayout>
+        </Grid>
+    </Shell.FlyoutHeader>
 
     <ShellContent
         Title="Drukarki"

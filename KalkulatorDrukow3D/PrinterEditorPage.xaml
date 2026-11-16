@@ -6,13 +6,13 @@
              x:Class="KalkulatorDrukow3D.PrinterEditorPage"
              x:DataType="local:PrinterEditorPage"
              HideSoftInputOnTapped="True"
-             BackgroundColor="{AppThemeBinding Light=#F3F6FA, Dark=#101820}">
+             BackgroundColor="{StaticResource StudioCanvas}">
     <ContentPage.Resources>
         <Style x:Key="Card" TargetType="Border">
             <Setter Property="Padding" Value="18" />
-            <Setter Property="StrokeThickness" Value="0" />
-            <Setter Property="StrokeShape" Value="RoundRectangle 20" />
-            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=White, Dark=#1C2834}" />
+            <Setter Property="StrokeThickness" Value="1" />
+            <Setter Property="StrokeShape" Value="RoundRectangle 16" />
+            <Setter Property="BackgroundColor" Value="{StaticResource StudioPanel}" />
         </Style>
         <Style x:Key="SectionTitle" TargetType="Label">
             <Setter Property="FontSize" Value="19" />
@@ -27,16 +27,16 @@
             <Setter Property="MinimumHeightRequest" Value="48" />
         </Style>
         <DataTemplate x:Key="ChoiceTemplate" x:DataType="vm:SelectionOption">
-            <Border Margin="0,0,6,6" StrokeThickness="1" Stroke="#84949C"
+            <Border Margin="0,0,6,6" StrokeThickness="1" Stroke="{StaticResource StudioInputLine}"
                     StrokeShape="RoundRectangle 10"
-                    BackgroundColor="{AppThemeBinding Light=#F3F6FA, Dark=#111D27}">
+                    BackgroundColor="{StaticResource StudioInput}">
                 <Border.Triggers>
                     <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
-                        <Setter Property="Stroke" Value="#168C82" />
+                        <Setter Property="Stroke" Value="{StaticResource StudioLink}" />
                     </DataTrigger>
                 </Border.Triggers>
                 <HorizontalStackLayout Spacing="2" MinimumHeightRequest="48">
-                    <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" Color="#168C82"
+                    <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" Color="{StaticResource StudioLink}"
                               SemanticProperties.Description="{Binding Label}" />
                     <Label Text="{Binding Label}" VerticalOptions="Center" Margin="0,0,12,0">
                         <Label.GestureRecognizers>
@@ -49,13 +49,12 @@
     </ContentPage.Resources>
     <ScrollView>
         <VerticalStackLayout Spacing="18" Padding="16" MaximumWidthRequest="720" HorizontalOptions="Fill">
-            <Label Text="PROFIL URZĄDZENIA" FontSize="11" CharacterSpacing="2" TextColor="#168C82" />
             <Label x:Name="heading" FontSize="30" FontAttributes="Bold" />
             <Label Text="Określ możliwości drukarki. To podstawa przyszłego przydzielania wydruków." FontSize="14" />
 
             <Border Style="{StaticResource Card}">
                 <VerticalStackLayout Spacing="12">
-                    <Label Text="01  •  Drukarka" Style="{StaticResource SectionTitle}" />
+                    <Label Text="Drukarka" Style="{StaticResource SectionTitle}" />
                     <Label Text="Nazwa, model i dostępność w pracowni" FontSize="13" />
                     <Label Text="Nazwa drukarki *" Style="{StaticResource FieldLabel}" />
                     <Entry x:Name="name" Placeholder="np. Drukarka 01" MaxLength="100" SemanticProperties.Description="Nazwa drukarki" />
@@ -74,7 +73,7 @@
 
             <Border Style="{StaticResource Card}">
                 <VerticalStackLayout Spacing="12">
-                    <Label Text="02  •  Materiały" Style="{StaticResource SectionTitle}" />
+                    <Label Text="Materiały" Style="{StaticResource SectionTitle}" />
                     <Label Text="Zaznacz wszystkie filamenty obsługiwane przez urządzenie." FontSize="13" />
                     <VerticalStackLayout Spacing="12" BindableLayout.ItemsSource="{Binding MaterialGroups}">
                         <BindableLayout.ItemTemplate>
@@ -88,14 +87,14 @@
                         </BindableLayout.ItemTemplate>
                     </VerticalStackLayout>
                     <Entry x:Name="custom" Placeholder="Własny materiał, np. PET-CF" MaxLength="60" SemanticProperties.Description="Własny materiał" />
-                    <Button Text="+ Dodaj własny materiał" BackgroundColor="Transparent" TextColor="#168C82" Clicked="AddMaterialClicked" />
+                    <Button Text="+ Dodaj własny materiał" BackgroundColor="Transparent" TextColor="{StaticResource StudioLink}" Clicked="AddMaterialClicked" />
                     <Label Text="CF / GF to kompozyty z włóknami. PLA Aero / LW-PLA to lekkie warianty PLA. Wymagania sprawdzaj dla konkretnego filamentu i producenta." FontSize="12" />
                 </VerticalStackLayout>
             </Border>
 
             <Border Style="{StaticResource Card}">
                 <VerticalStackLayout Spacing="12">
-                    <Label Text="03  •  Dysze i pole robocze" Style="{StaticResource SectionTitle}" />
+                    <Label Text="Dysze i pole robocze" Style="{StaticResource SectionTitle}" />
                     <Label Text="Wybierz dostępne wymienne dysze, a nie tylko aktualnie zamontowaną." FontSize="13" />
                     <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding NozzleOptions}"
                                 BindableLayout.ItemTemplate="{StaticResource ChoiceTemplate}" />
@@ -114,7 +113,7 @@
 
             <Border Style="{StaticResource Card}">
                 <VerticalStackLayout Spacing="12">
-                    <Label Text="04  •  Kolory i podawanie" Style="{StaticResource SectionTitle}" />
+                    <Label Text="Kolory i podawanie" Style="{StaticResource SectionTitle}" />
                     <Label Text="Możliwości systemu wielokolorowego" FontSize="13" />
                     <Grid ColumnDefinitions="*,Auto" MinimumHeightRequest="48" ColumnSpacing="12">
                         <Label Text="Druk wielokolorowy" VerticalOptions="Center" />
@@ -129,16 +128,16 @@
 
             <Border Style="{StaticResource Card}">
                 <VerticalStackLayout Spacing="12">
-                    <Label Text="05  •  Notatki" Style="{StaticResource SectionTitle}" />
+                    <Label Text="Notatki" Style="{StaticResource SectionTitle}" />
                     <Label Text="Uwagi dotyczące konfiguracji i obsługi" FontSize="13" />
                     <Label Text="Dodatkowe informacje" Style="{StaticResource FieldLabel}" />
                     <Editor x:Name="notes" Placeholder="Dodatkowe informacje o drukarce" HeightRequest="100" MaxLength="2000" SemanticProperties.Description="Dodatkowe informacje" />
                 </VerticalStackLayout>
             </Border>
-            <Label x:Name="error" TextColor="IndianRed" IsVisible="False" />
+            <Label x:Name="error" TextColor="{StaticResource StudioDanger}" IsVisible="False" />
             <Button Text="Zapisz drukarkę" MinimumHeightRequest="48" Clicked="SaveClicked" />
-            <Button Text="Anuluj" BackgroundColor="SlateGray" Clicked="CancelClicked" />
-            <Button x:Name="deleteButton" Text="Usuń drukarkę" BackgroundColor="Firebrick" IsVisible="False" Clicked="DeleteClicked" />
+            <Button Text="Anuluj" BackgroundColor="{StaticResource StudioSecondary}" Clicked="CancelClicked" />
+            <Button x:Name="deleteButton" Text="Usuń drukarkę" BackgroundColor="{StaticResource StudioDelete}" IsVisible="False" Clicked="DeleteClicked" />
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>
