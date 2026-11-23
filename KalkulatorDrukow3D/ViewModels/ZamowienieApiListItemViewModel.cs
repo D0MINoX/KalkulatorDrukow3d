@@ -67,6 +67,19 @@ public sealed class PozycjaApiListItemViewModel
     public string WymiaryOpis => MaKompletWymiarow
         ? $"{Source.SizeX:0.##} × {Source.SizeY:0.##} × {Source.SizeZ:0.##} mm"
         : "Brak wymiarów modelu";
+    public bool MaUwageMagazynowa => !Source.FilamentInStock || Source.ExtraLeadTimeDays > 0;
+    public string UwagaMagazynowaOpis
+    {
+        get
+        {
+            var czesci = new List<string>();
+            if (!Source.FilamentInStock)
+                czesci.Add("Brak filamentu na magazynie");
+            if (Source.ExtraLeadTimeDays > 0)
+                czesci.Add($"dodatkowy czas realizacji: +{Source.ExtraLeadTimeDays} dni");
+            return string.Join(" • ", czesci);
+        }
+    }
 
     private static string FormatDuration(TimeSpan time)
     {

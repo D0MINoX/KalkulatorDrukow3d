@@ -5,7 +5,7 @@ namespace KalkulatorDrukow3D;
 
 public partial class OrdersPage : ContentPage
 {
-    private readonly SklepApiService api = App.GetService<SklepApiService>();
+    private readonly KalkulatorApiClient api = App.GetService<KalkulatorApiClient>();
     private readonly ZamowienieService zamowienia = App.GetService<ZamowienieService>();
     private readonly ApiConfigurationService configuration = App.GetService<ApiConfigurationService>();
     private IReadOnlyList<ZamowienieApiListItemViewModel> allOrders = [];

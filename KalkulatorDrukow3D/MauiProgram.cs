@@ -22,7 +22,7 @@ namespace KalkulatorDrukow3D
 #endif
 
             builder.Services.AddSingleton<ApiConfigurationService>();
-            builder.Services.AddSingleton<SklepApiService>();
+            builder.Services.AddSingleton<KalkulatorApiClient>();
             builder.Services.AddSingleton<DrukarkaService>();
             builder.Services.AddSingleton<KompatybilnoscService>();
             builder.Services.AddSingleton<HarmonogramService>();

@@ -1,3 +1,5 @@
 <Solution>
   <Project Path="KalkulatorDrukow3D/KalkulatorDrukow3D.csproj" />
+  <Project Path="KalkulatorDrukow3D/Backend/Kalkulator3D.Api.csproj" />
+  <Project Path="KalkulatorDrukow3D/Tests/KalkulatorDrukow3D.Tests.csproj" />
 </Solution>

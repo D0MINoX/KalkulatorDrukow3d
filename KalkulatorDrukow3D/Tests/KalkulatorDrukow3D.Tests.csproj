@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.6.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="../Models/*.cs" />
+    <Compile Include="../Services/ApiException.cs" />
+    <Compile Include="../Services/KalkulatorApiClient.cs" />
+    <Compile Include="../Services/PrinterJsonMigration.cs" />
+    <Compile Include="../Services/KompatybilnoscService.cs" />
+    <Compile Include="../Services/WynikKompatybilnosci.cs" />
+    <Compile Include="../Services/SklepOrderMapper.cs" />
+    <Compile Include="../Services/HarmonogramService.cs" />
+    <Compile Include="../Services/ProdukcjaService.cs" />
+    <Compile Include="../Backend/Sklep.cs" />
+    <Compile Include="../Backend/Kolejka.cs" />
+    <Compile Include="*.cs" />
+  </ItemGroup>
+</Project>

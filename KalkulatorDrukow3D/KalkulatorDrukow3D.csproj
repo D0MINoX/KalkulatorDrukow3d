@@ -70,6 +70,10 @@
 		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
 	</ItemGroup>
 
+    <ItemGroup Condition="'$(KalkulatorApiBaseUrl)' != ''">
+        <AssemblyMetadata Include="KalkulatorApiBaseUrl" Value="$(KalkulatorApiBaseUrl)" />
+    </ItemGroup>
+
     <ItemGroup>
         <Compile Remove="Tests\**\*.cs;Backend\**\*.cs" />
     </ItemGroup>

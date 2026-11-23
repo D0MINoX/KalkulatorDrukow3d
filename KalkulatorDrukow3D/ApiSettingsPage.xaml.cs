@@ -5,7 +5,7 @@ namespace KalkulatorDrukow3D;
 public partial class ApiSettingsPage : ContentPage
 {
     private readonly ApiConfigurationService configuration = App.GetService<ApiConfigurationService>();
-    private readonly SklepApiService api = App.GetService<SklepApiService>();
+    private readonly KalkulatorApiClient api = App.GetService<KalkulatorApiClient>();
     private bool busy;
 
     public ApiSettingsPage() => InitializeComponent();

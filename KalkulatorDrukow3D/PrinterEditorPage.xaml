@@ -98,6 +98,9 @@
                     <Label Text="Wybierz dostępne wymienne dysze, a nie tylko aktualnie zamontowaną." FontSize="13" />
                     <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding NozzleOptions}"
                                 BindableLayout.ItemTemplate="{StaticResource ChoiceTemplate}" />
+                    <Label Text="Aktualnie zamontowana dysza" Style="{StaticResource FieldLabel}" />
+                    <Picker x:Name="mountedNozzle" Title="Wybierz zamontowaną dyszę"
+                            SemanticProperties.Description="Aktualnie zamontowana dysza" />
                     <Label Text="Szerokość X [mm] *" Style="{StaticResource FieldLabel}" />
                     <Entry x:Name="width" Style="{StaticResource NumberEntry}" SemanticProperties.Description="Szerokość X w milimetrach" />
                     <Label Text="Głębokość Y [mm] *" Style="{StaticResource FieldLabel}" />

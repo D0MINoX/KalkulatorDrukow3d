@@ -4,13 +4,15 @@ namespace KalkulatorDrukow3D;
 
 public partial class AccountPage : ContentPage
 {
-    private readonly SklepApiService api;
+    private readonly KalkulatorApiClient api;
     private bool register;
 
-    public AccountPage(SklepApiService api)
+    public AccountPage(KalkulatorApiClient api, string? initialMessage = null)
     {
         this.api = api;
         InitializeComponent();
+        if (!string.IsNullOrWhiteSpace(initialMessage))
+            PokazKomunikat(initialMessage, false);
     }
 
     private void ToggleClicked(object? sender, EventArgs e) => UstawTryb(!register);

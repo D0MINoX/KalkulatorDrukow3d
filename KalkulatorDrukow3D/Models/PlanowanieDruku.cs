@@ -5,6 +5,7 @@ public sealed record ZleceniePlanowania
     public Zamowienie Zamowienie { get; init; } = new();
     public DateTimeOffset DataUtworzenia { get; init; }
     public IReadOnlyList<ZadanieDruku> Zadania { get; init; } = [];
+    public IReadOnlySet<int> PozycjeBezFilamentu { get; init; } = new HashSet<int>();
 }
 
 public sealed record OpcjePlanowania

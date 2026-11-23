@@ -13,6 +13,15 @@ public sealed class ProdukcjaService(string katalogDanych)
         return Path.Combine(katalogDanych, $"kolejka-{klucz}.json");
     }
 
+    public bool MaLokalnyPlik(Uri sklep) => File.Exists(Sciezka(sklep));
+
+    public void UsunLokalnyPlik(Uri sklep)
+    {
+        var path = Sciezka(sklep);
+        if (File.Exists(path))
+            File.Delete(path);
+    }
+
     public async Task<List<Harmonogram>> WczytajAsync(Uri sklep)
     {
         var path = Sciezka(sklep);

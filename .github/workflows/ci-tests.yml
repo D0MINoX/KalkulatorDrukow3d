@@ -1,0 +1,39 @@
+name: Backend & Unit Tests (.NET 10)
+
+on:
+  push:
+    branches: [master, main]
+    paths:
+      - 'KalkulatorDrukow3D/**'
+      - '.github/workflows/ci-tests.yml'
+  pull_request:
+    paths:
+      - 'KalkulatorDrukow3D/**'
+      - '.github/workflows/ci-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DOTNET_NOLOGO: 'true'
+      DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build Backend API
+        run: dotnet build KalkulatorDrukow3D/Backend/Kalkulator3D.Api.csproj -c Release
+
+      - name: Run Unit Tests
+        run: dotnet test KalkulatorDrukow3D/Tests/KalkulatorDrukow3D.Tests.csproj -c Release --verbosity normal

@@ -2,7 +2,7 @@ using KalkulatorDrukow3D.Models;
 
 namespace KalkulatorDrukow3D.Services;
 
-public sealed class ApiConfigurationService(SklepApiService api)
+public sealed class ApiConfigurationService(KalkulatorApiClient api)
 {
     public Task<KonfiguracjaApi> LoadAsync()
     {

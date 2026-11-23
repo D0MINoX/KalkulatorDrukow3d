@@ -35,6 +35,7 @@ W Settings → Secrets and variables → Actions → Variables można ustawić:
 | Zmienna | Domyślnie | Znaczenie |
 | --- | --- | --- |
 | IOS_BUNDLE_ID | com.companyname.kalkulatordrukow3d | Identyfikator aplikacji |
+| KALKULATOR_API_URL | *(brak — lokalny fallback)* | Publiczny adres HTTPS backendu kalkulatora (`KalkulatorApiBaseUrl`) |
 
 ## Przypięte wersje narzędzi
 
@@ -59,9 +60,10 @@ IOS_XCODE_VERSION i IOS_WORKLOAD_VERSION nie są już odczytywane.
 
 ## Połączenie z API
 
-To kompilacja Release. Lokalny wyjątek certyfikatu w SklepApiService działa
-tylko w Debug. Ustaw adres API osiągalny z telefonu oraz HTTPS zaufany przez
-urządzenie. localhost na iPhonie oznacza telefon; 10.0.2.2 jest specjalnym
+To kompilacja Release. Lokalny wyjątek certyfikatu w KalkulatorApiClient działa
+tylko w Debug. Ustaw zmienną `KALKULATOR_API_URL` (przekazywaną jako
+`KalkulatorApiBaseUrl`) na publiczny adres HTTPS backendu osiągalny z telefonu.
+localhost na iPhonie oznacza telefon; 10.0.2.2 jest specjalnym
 adresem emulatora Androida.
 
 ## Weryfikacja

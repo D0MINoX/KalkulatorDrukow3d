@@ -114,6 +114,8 @@
                                                             <Label Grid.Column="1" Text="{Binding CzasOpis}" FontSize="11" />
                                                         </Grid>
                                                         <Label Text="{Binding KoloryOpis}" FontSize="11" TextColor="{StaticResource StudioLink}" />
+                                                        <Label Text="{Binding UwagaMagazynowaOpis}" IsVisible="{Binding MaUwageMagazynowa}"
+                                                               FontSize="11" FontAttributes="Bold" TextColor="{StaticResource StudioWarning}" />
                                                     </VerticalStackLayout>
                                                 </Border>
                                             </DataTemplate>

@@ -14,11 +14,12 @@ namespace KalkulatorDrukow3D
             return services.GetRequiredService<T>();
         }
 
-        private readonly SklepApiService api;
+        private readonly KalkulatorApiClient api;
 
-        public App(SklepApiService api)
+        public App(KalkulatorApiClient api)
         {
             this.api = api;
+            this.api.SessionExpired += OnSessionExpired;
             InitializeComponent();
             UserAppTheme = AppTheme.Dark;
         }
@@ -26,6 +27,16 @@ namespace KalkulatorDrukow3D
         protected override Window CreateWindow(IActivationState? activationState)
         {
             return new Window(new AccountPage(api));
+        }
+
+        private void OnSessionExpired(string message)
+        {
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                var window = Windows.FirstOrDefault();
+                if (window is not null && window.Page is not AccountPage)
+                    window.Page = new AccountPage(api, message);
+            });
         }
     }
 }

@@ -12,6 +12,7 @@ public partial class PrinterEditorPage : ContentPage
     private readonly Drukarka original;
     private bool busy;
     private bool initializing = true;
+    private List<decimal> mountedNozzleValues = [];
     public ObservableCollection<MaterialGroup> MaterialGroups { get; } = [];
     public ObservableCollection<SelectionOption> NozzleOptions { get; } = [];
 
@@ -53,9 +54,34 @@ public partial class PrinterEditorPage : ContentPage
         });
         var available = printer.Parametry.SredniceDysz.Count > 0 ? printer.Parametry.SredniceDysz : [printer.Parametry.SrednicaDyszy];
         foreach (var diameter in FilamentCatalog.Nozzles.Concat(available).Distinct().Order())
-            NozzleOptions.Add(new SelectionOption { Label = $"{diameter:0.##} mm", Diameter = diameter, IsSelected = available.Contains(diameter) });
+        {
+            var option = new SelectionOption { Label = $"{diameter:0.##} mm", Diameter = diameter, IsSelected = available.Contains(diameter) };
+            option.PropertyChanged += (_, args) =>
+            {
+                if (!initializing && args.PropertyName == nameof(SelectionOption.IsSelected))
+                    OdswiezZamontowanaDysze();
+            };
+            NozzleOptions.Add(option);
+        }
+        OdswiezZamontowanaDysze(printer.Parametry.SrednicaDyszy);
         BindingContext = this;
         initializing = false;
+    }
+
+    private void OdswiezZamontowanaDysze(decimal? preferowana = null)
+    {
+        var wybrana = preferowana ?? (mountedNozzle.SelectedIndex >= 0 && mountedNozzle.SelectedIndex < mountedNozzleValues.Count
+            ? mountedNozzleValues[mountedNozzle.SelectedIndex]
+            : (decimal?)null);
+        mountedNozzleValues = NozzleOptions.Where(p => p.IsSelected).Select(p => p.Diameter).Order().ToList();
+        mountedNozzle.ItemsSource = mountedNozzleValues.Select(d => $"{d:0.##} mm").ToList();
+        if (mountedNozzleValues.Count == 0)
+        {
+            mountedNozzle.SelectedIndex = -1;
+            return;
+        }
+        var idx = wybrana is { } w ? mountedNozzleValues.IndexOf(w) : -1;
+        mountedNozzle.SelectedIndex = idx >= 0 ? idx : 0;
     }
 
     private void MulticolorToggled(object? sender, ToggledEventArgs e)
@@ -103,10 +129,13 @@ public partial class PrinterEditorPage : ContentPage
         { ShowError("Wymiary muszą być liczbami większymi od zera. Możesz użyć przecinka lub kropki."); return; }
         if (multicolor.IsToggled && (!int.TryParse(spools.Text, out count) || count < 2))
         { ShowError("Dla druku wielokolorowego podaj całkowitą liczbę szpul, minimum 2."); return; }
+        var zamontowana = mountedNozzle.SelectedIndex >= 0 && mountedNozzle.SelectedIndex < mountedNozzleValues.Count
+            ? mountedNozzleValues[mountedNozzle.SelectedIndex]
+            : selectedNozzles[0];
         var updated = original with
         {
             Nazwa = name.Text.Trim(), Model = model.Text?.Trim() ?? "", Parametry = new ParametryDrukarki { Materialy = selectedMaterials,
-            Szerokosc = x, Glebokosc = y, Wysokosc = z, SredniceDysz = selectedNozzles, SrednicaDyszy = selectedNozzles[0],
+            Szerokosc = x, Glebokosc = y, Wysokosc = z, SredniceDysz = selectedNozzles, SrednicaDyszy = zamontowana,
             Wielokolor = multicolor.IsToggled, IloscSzpul = count, ZamknietaKomora = enclosed.IsToggled,
             }, Status = (StatusDrukarki)status.SelectedIndex, Notatki = notes.Text?.Trim() ?? ""
         };

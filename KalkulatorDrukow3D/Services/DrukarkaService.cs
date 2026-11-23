@@ -3,7 +3,7 @@ using KalkulatorDrukow3D.Models;
 
 namespace KalkulatorDrukow3D.Services;
 
-public sealed class DrukarkaService(SklepApiService api)
+public sealed class DrukarkaService(KalkulatorApiClient api)
 {
     private readonly string path = Path.Combine(FileSystem.AppDataDirectory, "printers.json");
     public IReadOnlyList<Drukarka> Printers { get; private set; } = [];
@@ -21,6 +21,11 @@ public sealed class DrukarkaService(SklepApiService api)
     {
         await api.UsunDrukarkeAsync(id);
         Printers = Printers.Where(x => x.Id != id).ToList();
+    }
+
+    public void ZaktualizujLokalnie(Drukarka printer)
+    {
+        Printers = Printers.Where(x => x.Id != printer.Id).Append(printer).OrderBy(x => x.Nazwa).ToList();
     }
 
     public async Task ImportujLokalneAsync()

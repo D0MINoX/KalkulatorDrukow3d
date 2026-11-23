@@ -23,10 +23,15 @@
 
             <Border Padding="14" BackgroundColor="{StaticResource StudioPanel}"
                     StrokeShape="RoundRectangle 14">
-                <VerticalStackLayout Spacing="4">
-                    <Label x:Name="StateLabel" Text="Zaloguj się do sklepu, aby utworzyć kolejkę." FontAttributes="Bold" />
-                    <Label x:Name="GeneratedAtLabel" FontSize="11" TextColor="{StaticResource StudioMuted}" />
-                </VerticalStackLayout>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                    <VerticalStackLayout Spacing="4" VerticalOptions="Center">
+                        <Label x:Name="StateLabel" Text="Zaloguj się, aby utworzyć kolejkę." FontAttributes="Bold" />
+                        <Label x:Name="GeneratedAtLabel" FontSize="11" TextColor="{StaticResource StudioMuted}" />
+                    </VerticalStackLayout>
+                    <Button Grid.Column="1" Text="Odśwież" Clicked="RefreshQueueClicked" VerticalOptions="Center"
+                            Padding="12,6" CornerRadius="10"
+                            BackgroundColor="{StaticResource StudioBadge}" TextColor="{StaticResource StudioLink}" />
+                </Grid>
             </Border>
 
             <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
@@ -36,6 +41,10 @@
                 <Button Grid.Column="1" Text="Przelicz kolejkę" Clicked="CalculateClicked" MinimumHeightRequest="52"
                         CornerRadius="14" BackgroundColor="{StaticResource StudioAction}" TextColor="White" />
             </Grid>
+
+            <Button x:Name="ImportLocalQueueButton" Text="Importuj lokalną kolejkę na konto"
+                    IsVisible="False" Clicked="ImportLocalQueueClicked"
+                    BackgroundColor="{StaticResource StudioSecondary}" TextColor="{StaticResource StudioText}" />
 
             <Grid x:Name="DraftActions" IsVisible="False" ColumnDefinitions="*,*" ColumnSpacing="10">
                 <Button Text="Wróć do kolejki" Clicked="CancelDraftClicked" BackgroundColor="{StaticResource StudioSecondary}" />
@@ -54,12 +63,17 @@
                             <Border Padding="18" BackgroundColor="{StaticResource StudioPanel}"
                                     StrokeShape="RoundRectangle 16">
                                 <VerticalStackLayout Spacing="10">
-                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
                                         <VerticalStackLayout Spacing="2">
                                             <Label Text="{Binding Nazwa}" FontSize="20" FontAttributes="Bold" />
                                             <Label Text="{Binding Model}" FontSize="12" TextColor="{StaticResource StudioMuted}" />
                                         </VerticalStackLayout>
                                         <Label Grid.Column="1" Text="{Binding Podsumowanie}" FontSize="11" VerticalOptions="Center" />
+                                        <Button Grid.Column="2" Text="Awaria" IsVisible="{Binding MoznaZglosicAwarie}"
+                                                Clicked="BreakdownClicked" CommandParameter="{Binding Drukarka}"
+                                                Padding="10,6" FontSize="12" CornerRadius="10" VerticalOptions="Center"
+                                                BackgroundColor="{StaticResource StudioDangerPanel}"
+                                                TextColor="{StaticResource StudioDanger}" />
                                     </Grid>
                                     <BoxView HeightRequest="1" Color="{StaticResource StudioLine}" />
                                     <VerticalStackLayout BindableLayout.ItemsSource="{Binding Przydzialy}" Spacing="9">
@@ -67,7 +81,7 @@
                                             <DataTemplate x:DataType="viewModels:PrzydzialKolejkiViewModel">
                                                 <Border Padding="12" BackgroundColor="{StaticResource StudioInput}"
                                                         StrokeShape="RoundRectangle 12">
-                                                    <VerticalStackLayout Spacing="4">
+                                                    <VerticalStackLayout Spacing="6">
                                                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                                             <Label Text="{Binding NumerZamowienia}" TextColor="{StaticResource StudioLink}" FontAttributes="Bold" FontSize="11" />
                                                             <Label Grid.Column="1" Text="{Binding PoraOpis}" TextColor="{StaticResource StudioPurple}" FontAttributes="Bold" FontSize="10" />
@@ -79,11 +93,39 @@
                                                             <Label Text="{Binding IloscOpis}" FontSize="11" FontAttributes="Bold" />
                                                             <Label Grid.Column="1" Text="{Binding CzasOpis, StringFormat='Czas łącznie: {0}'}" FontSize="11" />
                                                         </Grid>
-                                                        <Label Text="{Binding StatusOpis}" FontSize="12" TextColor="{StaticResource StudioCyan}" />
+                                                        <Label Text="{Binding StatusOpis}" FontSize="12" TextColor="{StaticResource StudioCyan}">
+                                                            <Label.Triggers>
+                                                                <DataTrigger TargetType="Label" Binding="{Binding CzyNieudane}" Value="True">
+                                                                    <Setter Property="TextColor" Value="{StaticResource StudioDanger}" />
+                                                                    <Setter Property="FontAttributes" Value="Bold" />
+                                                                </DataTrigger>
+                                                            </Label.Triggers>
+                                                        </Label>
                                                         <Button Text="Rozpocznij" IsVisible="{Binding MoznaRozpoczac}" Clicked="StartClicked"
                                                                 CommandParameter="{Binding Przydzial}" />
                                                         <Button Text="Zakończ" IsVisible="{Binding MoznaZakonczyc}" Clicked="FinishClicked"
                                                                 CommandParameter="{Binding Przydzial}" />
+                                                        <Grid IsVisible="{Binding PokazAkcjeDruku}" ColumnDefinitions="*,*" ColumnSpacing="8">
+                                                            <Button Text="Cofnij start" IsVisible="{Binding MoznaCofnacStart}" Clicked="UndoStartClicked"
+                                                                    CommandParameter="{Binding Przydzial}" Padding="10,8" FontSize="12"
+                                                                    BackgroundColor="{StaticResource StudioSecondary}" TextColor="{StaticResource StudioText}" />
+                                                            <Button Grid.Column="1" Text="Nieudany" IsVisible="{Binding MoznaOznaczycNieudane}" Clicked="FailClicked"
+                                                                    CommandParameter="{Binding Przydzial}" Padding="10,8" FontSize="12"
+                                                                    BackgroundColor="{StaticResource StudioDangerPanel}" TextColor="{StaticResource StudioDanger}" />
+                                                        </Grid>
+                                                        <Button Text="Ponów na tej drukarce" IsVisible="{Binding MoznaPonowic}" Clicked="RetryClicked"
+                                                                CommandParameter="{Binding Przydzial}" />
+                                                        <Grid IsVisible="{Binding PokazSterowanieKolejka}" ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8">
+                                                            <Button Text="↑" IsVisible="{Binding MoznaPrzesunacWGore}" Clicked="MoveUpClicked"
+                                                                    CommandParameter="{Binding Przydzial}" Padding="12,6" MinimumWidthRequest="44"
+                                                                    BackgroundColor="{StaticResource StudioSecondary}" TextColor="{StaticResource StudioText}" />
+                                                            <Button Grid.Column="1" Text="↓" IsVisible="{Binding MoznaPrzesunacWDol}" Clicked="MoveDownClicked"
+                                                                    CommandParameter="{Binding Przydzial}" Padding="12,6" MinimumWidthRequest="44"
+                                                                    BackgroundColor="{StaticResource StudioSecondary}" TextColor="{StaticResource StudioText}" />
+                                                            <Button Grid.Column="2" Text="Przenieś na inną drukarkę" IsVisible="{Binding MoznaPrzeniesc}" Clicked="MovePrinterClicked"
+                                                                    CommandParameter="{Binding Przydzial}" Padding="10,6" FontSize="12"
+                                                                    BackgroundColor="{StaticResource StudioBadge}" TextColor="{StaticResource StudioLink}" />
+                                                        </Grid>
                                                     </VerticalStackLayout>
                                                 </Border>
                                             </DataTemplate>

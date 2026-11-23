@@ -17,3 +17,14 @@ CREATE TABLE IF NOT EXISTS drukarki (
     PRIMARY KEY (konto_id, id),
     CONSTRAINT fk_drukarki_konto FOREIGN KEY (konto_id) REFERENCES konta(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS harmonogramy (
+    konto_id CHAR(36) CHARACTER SET ascii NOT NULL,
+    sklep_hash CHAR(64) CHARACTER SET ascii NOT NULL,
+    sklep_url VARCHAR(512) NOT NULL,
+    wersja INT NOT NULL DEFAULT 1,
+    zaktualizowano DATETIME(6) NOT NULL,
+    dane LONGTEXT NOT NULL CHECK (JSON_VALID(dane)),
+    PRIMARY KEY (konto_id, sklep_hash),
+    CONSTRAINT fk_harmonogramy_konto FOREIGN KEY (konto_id) REFERENCES konta(id) ON DELETE CASCADE
+) ENGINE=InnoDB;

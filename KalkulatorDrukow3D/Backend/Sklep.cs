@@ -1,10 +1,42 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 
 sealed class BladSklepu(string message) : Exception(message);
 
-sealed class Sklep(IConfiguration configuration, IWebHostEnvironment environment)
+sealed class SklepSesja(HttpClient client, Uri baseAddress, CookieContainer cookies)
 {
+    public async Task<HttpResponseMessage> SendAsync(HttpMethod method, string relativePath, object? jsonBody, CancellationToken ct)
+    {
+        var requestUri = new Uri(baseAddress, relativePath);
+        using var request = new HttpRequestMessage(method, requestUri);
+        var cookieHeader = cookies.GetCookieHeader(requestUri);
+        if (!string.IsNullOrEmpty(cookieHeader))
+            request.Headers.TryAddWithoutValidation("Cookie", cookieHeader);
+        if (jsonBody is not null)
+            request.Content = JsonContent.Create(jsonBody);
+
+        var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+        ZapiszCiasteczka(requestUri, response);
+        return response;
+    }
+
+    internal void ZapiszCiasteczka(Uri requestUri, HttpResponseMessage response)
+    {
+        if (!response.Headers.TryGetValues("Set-Cookie", out var setCookies))
+            return;
+        foreach (var header in setCookies)
+            cookies.SetCookies(requestUri, header);
+    }
+}
+
+sealed class Sklep(IConfiguration configuration, IWebHostEnvironment environment, IHttpClientFactory httpClientFactory)
+{
+    public const string ClientStandard = "Sklep";
+    public const string ClientDevLoopback = "SklepDevLoopback";
+
     public string? DozwolonyAdres(string url)
     {
         if (!Uri.TryCreate(url?.Trim(), UriKind.Absolute, out var address) ||
@@ -16,35 +48,29 @@ sealed class Sklep(IConfiguration configuration, IWebHostEnvironment environment
             ? address.AbsoluteUri : null;
     }
 
-    public async Task<HttpClient> ZalogujAsync(string url, string login, string haslo, CancellationToken ct)
+    public async Task<SklepSesja> ZalogujAsync(string url, string login, string haslo, CancellationToken ct)
     {
-        if (DozwolonyAdres(url) is null)
-            throw new BladSklepu("Adres sklepu nie znajduje się na liście dozwolonych adresów.");
-        var handler = new HttpClientHandler { AllowAutoRedirect = false, UseCookies = true };
-        if (environment.IsDevelopment() && new Uri(url).IsLoopback)
-            handler.ServerCertificateCustomValidationCallback = (request, _, _, errors) =>
-                errors == System.Net.Security.SslPolicyErrors.None || request.RequestUri?.IsLoopback == true;
-        var client = new HttpClient(handler) { BaseAddress = new(url), Timeout = TimeSpan.FromSeconds(15) };
-        try
-        {
-            using var result = await client.PostAsJsonAsync("api/auth/login", new { Email = login, Password = haslo }, ct);
-            if (!result.IsSuccessStatusCode)
-                throw new BladSklepu("Sklep odmówił logowania. Sprawdź adres, login i hasło sklepu.");
-            var session = await result.Content.ReadFromJsonAsync<ShopLogin>(ct);
-            if (session?.User?.IsAdmin != true)
-                throw new BladSklepu("Konto sklepu musi mieć dostęp administratora do zamówień.");
-            return client;
-        }
-        catch
-        {
-            client.Dispose();
-            throw;
-        }
+        var allowedUrl = DozwolonyAdres(url)
+            ?? throw new BladSklepu("Adres sklepu nie znajduje się na liście dozwolonych adresów.");
+        var baseAddress = new Uri(allowedUrl);
+        var clientName = environment.IsDevelopment() && baseAddress.IsLoopback
+            ? ClientDevLoopback
+            : ClientStandard;
+        var client = httpClientFactory.CreateClient(clientName);
+        var sesja = new SklepSesja(client, baseAddress, new CookieContainer());
+
+        using var result = await sesja.SendAsync(HttpMethod.Post, "api/auth/login", new { Email = login, Password = haslo }, ct);
+        if (!result.IsSuccessStatusCode)
+            throw new BladSklepu("Sklep odmówił logowania. Sprawdź adres, login i hasło sklepu.");
+        var session = await result.Content.ReadFromJsonAsync<ShopLogin>(ct);
+        if (session?.User?.IsAdmin != true)
+            throw new BladSklepu("Konto sklepu musi mieć dostęp administratora do zamówień.");
+        return sesja;
     }
 
-    public static async Task PotwierdzOdczytAsync(HttpClient client, CancellationToken ct)
+    public static async Task PotwierdzOdczytAsync(SklepSesja sesja, CancellationToken ct)
     {
-        using var response = await client.GetAsync("api/admin/orders", HttpCompletionOption.ResponseHeadersRead, ct);
+        using var response = await sesja.SendAsync(HttpMethod.Get, "api/admin/orders", null, ct);
         if (response.StatusCode != HttpStatusCode.OK)
             throw new BladSklepu("Sklep odmówił dostępu do listy zamówień.");
     }

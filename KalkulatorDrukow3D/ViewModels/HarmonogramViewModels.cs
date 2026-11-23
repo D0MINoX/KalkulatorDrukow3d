@@ -5,20 +5,32 @@ namespace KalkulatorDrukow3D.ViewModels;
 
 public sealed class HarmonogramDrukarkiViewModel
 {
-    public HarmonogramDrukarkiViewModel(Drukarka drukarka, Harmonogram harmonogram, bool zatwierdzony)
+    public HarmonogramDrukarkiViewModel(Drukarka drukarka, Harmonogram harmonogram, bool zatwierdzony, bool istniejeWBazie = true)
     {
+        Drukarka = drukarka;
         Nazwa = drukarka.Nazwa;
         Model = drukarka.Model;
+        MoznaZglosicAwarie = zatwierdzony && istniejeWBazie && drukarka.Status != StatusDrukarki.Nieaktywna;
         var wolna = drukarka.Status == StatusDrukarki.Aktywna &&
             harmonogram.ListaPrzydzialow.All(x => x.Zadanie.Status != StatusZadaniaDruku.Drukuje);
-        Przydzialy = harmonogram.ListaPrzydzialow
+        var posortowane = harmonogram.ListaPrzydzialow
             .OrderBy(x => x.DataRozpoczecia)
-            .Select(x => new PrzydzialKolejkiViewModel(x, zatwierdzony, wolna))
+            .ToList();
+        Przydzialy = posortowane
+            .Select((x, i) =>
+            {
+                var zaplanowany = zatwierdzony && x.Zadanie.Status == StatusZadaniaDruku.Zaplanowane;
+                var wGore = zaplanowany && i > 0 && posortowane[i - 1].Zadanie.Status == StatusZadaniaDruku.Zaplanowane;
+                var wDol = zaplanowany && i < posortowane.Count - 1 && posortowane[i + 1].Zadanie.Status == StatusZadaniaDruku.Zaplanowane;
+                return new PrzydzialKolejkiViewModel(x, zatwierdzony, wolna, wGore, wDol);
+            })
             .ToList();
     }
 
+    public Drukarka Drukarka { get; }
     public string Nazwa { get; }
     public string Model { get; }
+    public bool MoznaZglosicAwarie { get; }
     public IReadOnlyList<PrzydzialKolejkiViewModel> Przydzialy { get; }
     public string Podsumowanie => $"{Przydzialy.Count} zadań • {FormatDuration(TimeSpan.FromTicks(Przydzialy.Sum(x => x.Czas.Ticks)))}";
 
@@ -28,21 +40,42 @@ public sealed class HarmonogramDrukarkiViewModel
 
 public sealed class PrzydzialKolejkiViewModel
 {
-    public PrzydzialKolejkiViewModel(PrzydzialDruku przydzial, bool zatwierdzony, bool wolna)
+    public PrzydzialKolejkiViewModel(
+        PrzydzialDruku przydzial,
+        bool zatwierdzony,
+        bool wolna,
+        bool moznaPrzesunacWGore = false,
+        bool moznaPrzesunacWDol = false)
     {
         Przydzial = przydzial;
         Czas = przydzial.DataZakonczenia - przydzial.DataRozpoczecia;
         MoznaRozpoczac = zatwierdzony && wolna && przydzial.Zadanie.Status == StatusZadaniaDruku.Zaplanowane;
         MoznaZakonczyc = zatwierdzony && przydzial.Zadanie.Status == StatusZadaniaDruku.Drukuje;
+        MoznaCofnacStart = zatwierdzony && przydzial.Zadanie.Status == StatusZadaniaDruku.Drukuje;
+        MoznaOznaczycNieudane = zatwierdzony && przydzial.Zadanie.Status == StatusZadaniaDruku.Drukuje;
+        MoznaPonowic = zatwierdzony && przydzial.Zadanie.Status == StatusZadaniaDruku.Nieudane;
+        MoznaPrzeniesc = zatwierdzony && przydzial.Zadanie.Status is StatusZadaniaDruku.Zaplanowane or StatusZadaniaDruku.Nieudane;
+        MoznaPrzesunacWGore = moznaPrzesunacWGore;
+        MoznaPrzesunacWDol = moznaPrzesunacWDol;
     }
 
     public PrzydzialDruku Przydzial { get; }
     public bool MoznaRozpoczac { get; }
     public bool MoznaZakonczyc { get; }
+    public bool MoznaCofnacStart { get; }
+    public bool MoznaOznaczycNieudane { get; }
+    public bool MoznaPonowic { get; }
+    public bool MoznaPrzeniesc { get; }
+    public bool MoznaPrzesunacWGore { get; }
+    public bool MoznaPrzesunacWDol { get; }
+    public bool PokazAkcjeDruku => MoznaCofnacStart || MoznaOznaczycNieudane;
+    public bool PokazSterowanieKolejka => MoznaPrzeniesc || MoznaPrzesunacWGore || MoznaPrzesunacWDol;
+    public bool CzyNieudane => Przydzial.Zadanie.Status == StatusZadaniaDruku.Nieudane;
     public string StatusOpis => Przydzial.Zadanie.Status switch
     {
         StatusZadaniaDruku.Drukuje => "W druku",
         StatusZadaniaDruku.Ukonczone => "Zakończony",
+        StatusZadaniaDruku.Nieudane => "Nieudany — wymaga ponowienia",
         _ => "Zaplanowany"
     };
     public TimeSpan Czas { get; }

@@ -49,5 +49,16 @@
         ContentTemplate="{DataTemplate local:ApiSettingsPage}"
         Route="ApiSettingsPage" />
 
-</Shell>
+    <Shell.FlyoutFooter>
+        <VerticalStackLayout Padding="16,12,16,20" Spacing="10">
+            <BoxView HeightRequest="1" Color="{StaticResource StudioLine}" />
+            <Label x:Name="UserEmailLabel" FontSize="12" LineBreakMode="TailTruncation"
+                   TextColor="{StaticResource StudioMuted}" />
+            <Button Text="Wyloguj się" Clicked="LogoutClicked"
+                    BackgroundColor="{StaticResource StudioSecondary}"
+                    TextColor="{StaticResource StudioText}"
+                    CornerRadius="12" MinimumHeightRequest="44" />
+        </VerticalStackLayout>
+    </Shell.FlyoutFooter>
 
+</Shell>

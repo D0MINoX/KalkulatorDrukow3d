@@ -100,7 +100,18 @@ public sealed class HarmonogramService(KompatybilnoscService kompatybilnoscServi
                     ostrzezenia.Add(new()
                     {
                         Zadanie = zaplanowaneZadanie,
-                        Opis = $"Start przekracza cel 48 h o {FormatujCzas(opoznienie)}."
+                        Opis = zlecenie.Zamowienie.TerminRealizacji is not null
+                            ? $"Start przekracza termin realizacji o {FormatujCzas(opoznienie)}."
+                            : $"Start przekracza cel 48 h o {FormatujCzas(opoznienie)}."
+                    });
+                }
+
+                if (zadanie.IdPozycjiSklepu is int idPozycji && zlecenie.PozycjeBezFilamentu.Contains(idPozycji))
+                {
+                    ostrzezenia.Add(new()
+                    {
+                        Zadanie = zaplanowaneZadanie,
+                        Opis = "Brak filamentu na magazynie — potwierdź dostępność przed uruchomieniem wydruku."
                     });
                 }
             }
@@ -193,6 +204,10 @@ public sealed class HarmonogramService(KompatybilnoscService kompatybilnoscServi
 
         wynik += Math.Max(0, drukarka.Parametry.Materialy.Count - 1) * 8;
 
+        if (zadanie.WymaganaSrednicaDyszy is { } wymaganaDysza &&
+            drukarka.Parametry.SrednicaDyszy == wymaganaDysza)
+            wynik -= 120;
+
         if (ostatnieTegoZamowienia is not null && ostatnieTegoZamowienia.DataZakonczenia == start)
             wynik -= 400;
         if (harmonogram.ListaPrzydzialow.LastOrDefault(x => x.DataZakonczenia <= start) is { } poprzedni &&
@@ -254,7 +269,7 @@ public sealed class HarmonogramService(KompatybilnoscService kompatybilnoscServi
     }
 
     private static DateTimeOffset WyznaczTermin(ZleceniePlanowania zlecenie, OpcjePlanowania opcje) =>
-        zlecenie.DataUtworzenia + opcje.MaksymalnyCzasOczekiwania;
+        zlecenie.Zamowienie.TerminRealizacji ?? (zlecenie.DataUtworzenia + opcje.MaksymalnyCzasOczekiwania);
 
     private static int Zlozonosc(ZadanieDruku zadanie) =>
         (zadanie.WymagaZamknietejKomory ? 100 : 0) +

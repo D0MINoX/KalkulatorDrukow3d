@@ -107,6 +107,8 @@ Diagram zawiera DrukarkaService,
 KompatybilnoscService, HarmonogramService, SklepApiService, ZamowienieService.
 DrukarkaService nadal ma techniczne LoadAsync/SaveAsync/DeleteAsync,
 obsługujące działający formularz. KompatybilnoscService, HarmonogramService i
-SklepApiService są już zaimplementowane na podstawie rzeczywistych wymagań.
+KalkulatorApiClient (dawniej SklepApiService — przemianowany, ponieważ jest
+klientem API backendu kalkulatora, a nie bezpośrednim klientem sklepu) są już
+zaimplementowane na podstawie rzeczywistych wymagań.
 Nie dodano pozornych metod ZamowienieService zwracających fikcyjne dane.
 Nazwy metod serwisów z oryginału zachowano w diagram-klas-odczyt.md.

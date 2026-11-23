@@ -13,10 +13,17 @@ public static class SklepOrderMapper
     public static Zamowienie ToOrder(ZamowienieApi source)
     {
         ArgumentNullException.ThrowIfNull(source);
+        var extraDays = Math.Max(
+            Math.Max(0, source.ExtraLeadTimeDays),
+            source.Items.Select(x => Math.Max(0, x.ExtraLeadTimeDays)).DefaultIfEmpty(0).Max());
+        DateTimeOffset? termin = extraDays > 0 && source.CreatedAt != default
+            ? source.CreatedAt + TimeSpan.FromHours(48) + TimeSpan.FromDays(extraDays)
+            : null;
         return new Zamowienie
         {
             IdSklepu = source.Id,
             NumerZewnetrzny = source.OrderNumber,
+            TerminRealizacji = termin,
             Status = MapOrderStatus(source.Status)
         };
     }
