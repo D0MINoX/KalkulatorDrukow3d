@@ -4,39 +4,38 @@
              xmlns:viewModels="clr-namespace:KalkulatorDrukow3D.ViewModels"
              x:Class="KalkulatorDrukow3D.MainPage" Title="Pracownia"
              BackgroundColor="{StaticResource StudioCanvas}">
-    <Grid Padding="16" RowDefinitions="*,Auto" RowSpacing="12" MaximumWidthRequest="900">
-        <CollectionView x:Name="PrinterList" SelectionMode="None">
-            <CollectionView.Header>
-                <VerticalStackLayout Spacing="8" Margin="4,12,4,24">
-                    <Label Text="Park maszynowy" FontSize="28" FontAttributes="Bold" />
-                    <Label Text="Drukarki i ich możliwości produkcyjne" FontSize="14" TextColor="{StaticResource StudioMuted}" />
-                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8" Margin="0,8,0,0">
-                        <Border Padding="12" BackgroundColor="{StaticResource StudioPanel}">
-                            <VerticalStackLayout Spacing="4">
-                                <Label Text="Wszystkie" FontSize="12" TextColor="{StaticResource StudioMuted}" />
-                                <Label x:Name="TotalCount" FontSize="24" FontAttributes="Bold" />
-                            </VerticalStackLayout>
-                        </Border>
-                        <Border Grid.Column="1" Padding="12" BackgroundColor="{StaticResource StudioPanel}">
-                            <VerticalStackLayout Spacing="4">
-                                <Label Text="Aktywne" FontSize="12" TextColor="{StaticResource StudioMuted}" />
-                                <Label x:Name="ActiveCount" FontSize="24" FontAttributes="Bold" TextColor="{StaticResource StudioSuccess}" />
-                            </VerticalStackLayout>
-                        </Border>
-                        <Border Grid.Column="2" Padding="12" BackgroundColor="{StaticResource StudioPanel}">
-                            <VerticalStackLayout Spacing="4">
-                                <Label Text="W druku" FontSize="12" TextColor="{StaticResource StudioMuted}" />
-                                <Label x:Name="PrintingCount" FontSize="24" FontAttributes="Bold" TextColor="{StaticResource StudioPurple}" />
-                            </VerticalStackLayout>
-                        </Border>
-                    </Grid>
-                </VerticalStackLayout>
-            </CollectionView.Header>
+    <Grid Padding="20,16" RowDefinitions="Auto,*,Auto" RowSpacing="16" MaximumWidthRequest="1080">
+        <VerticalStackLayout Grid.Row="0" Spacing="8">
+            <Label Text="Park maszynowy" FontSize="28" FontAttributes="Bold" />
+            <Label Text="Drukarki i ich możliwości produkcyjne" FontSize="14" TextColor="{StaticResource StudioMuted}" />
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10" Margin="0,6,0,0">
+                <Border Padding="14" BackgroundColor="{StaticResource StudioPanel}">
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="Wszystkie" FontSize="12" TextColor="{StaticResource StudioMuted}" />
+                        <Label x:Name="TotalCount" Text="0" FontSize="24" FontAttributes="Bold" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border Grid.Column="1" Padding="14" BackgroundColor="{StaticResource StudioPanel}">
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="Aktywne" FontSize="12" TextColor="{StaticResource StudioMuted}" />
+                        <Label x:Name="ActiveCount" Text="0" FontSize="24" FontAttributes="Bold" TextColor="{StaticResource StudioSuccess}" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border Grid.Column="2" Padding="14" BackgroundColor="{StaticResource StudioPanel}">
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="W druku" FontSize="12" TextColor="{StaticResource StudioMuted}" />
+                        <Label x:Name="PrintingCount" Text="0" FontSize="24" FontAttributes="Bold" TextColor="{StaticResource StudioPurple}" />
+                    </VerticalStackLayout>
+                </Border>
+            </Grid>
+        </VerticalStackLayout>
+
+        <CollectionView Grid.Row="1" x:Name="PrinterList" SelectionMode="None">
             <CollectionView.EmptyView>
-                <Border Padding="24" BackgroundColor="{StaticResource StudioPanel}" StrokeShape="RoundRectangle 16">
-                    <VerticalStackLayout Spacing="12">
-                        <Label Text="Zacznij od pierwszej drukarki" FontSize="23" FontAttributes="Bold" />
-                        <Label Text="Dodaj urządzenie, wybierz materiały i dysze. Zbuduj bazę swojej pracowni." FontSize="15" />
+                <Border Padding="24" VerticalOptions="Start" BackgroundColor="{StaticResource StudioPanel}" StrokeShape="RoundRectangle 16">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="Zacznij od pierwszej drukarki" FontSize="22" FontAttributes="Bold" />
+                        <Label Text="Dodaj urządzenie, wybierz materiały i dysze. Zbuduj bazę swojej pracowni." FontSize="14" TextColor="{StaticResource StudioMuted}" />
                     </VerticalStackLayout>
                 </Border>
             </CollectionView.EmptyView>
@@ -57,17 +56,23 @@
                             <Label Text="{Binding MaterialyOpis}" FontSize="14" />
                             <Label Text="{Binding PoleRoboczeOpis}" FontSize="14" />
                             <Label Text="{Binding MozliwosciOpis}" FontSize="13" LineHeight="1.2" />
-                            <Button Text="Konfiguruj drukarkę  →" BackgroundColor="{StaticResource StudioBadge}" TextColor="{StaticResource StudioLink}" CornerRadius="12" MinimumHeightRequest="48" Clicked="EditClicked" CommandParameter="{Binding Drukarka}" />
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                <Button Text="Konfiguruj drukarkę  →" BackgroundColor="{StaticResource StudioBadge}" TextColor="{StaticResource StudioLink}" CornerRadius="12" MinimumHeightRequest="48" Clicked="EditClicked" CommandParameter="{Binding Drukarka}" />
+                                <Button Grid.Column="1" Text="{Binding PrzyciskStatusuTekst}" IsVisible="{Binding MoznaPrzelaczycStatus}"
+                                        BackgroundColor="{StaticResource StudioSecondary}" TextColor="{StaticResource StudioText}"
+                                        CornerRadius="12" MinimumHeightRequest="48" Padding="14,0"
+                                        Clicked="ToggleStatusClicked" CommandParameter="{Binding Drukarka}" />
+                            </Grid>
                         </VerticalStackLayout>
                     </Border>
                 </DataTemplate>
             </CollectionView.ItemTemplate>
         </CollectionView>
-        <VerticalStackLayout Grid.Row="1" Spacing="8">
+
+        <VerticalStackLayout Grid.Row="2" Spacing="8">
             <Button x:Name="ImportButton" Text="Importuj drukarki z urządzenia" Clicked="ImportClicked" IsVisible="False"
                     BackgroundColor="{StaticResource StudioSecondary}" />
             <Button Text="+  Dodaj drukarkę" Clicked="AddClicked" MinimumHeightRequest="54" />
         </VerticalStackLayout>
     </Grid>
 </ContentPage>
-

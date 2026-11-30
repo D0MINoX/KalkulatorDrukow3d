@@ -28,3 +28,20 @@ CREATE TABLE IF NOT EXISTS harmonogramy (
     PRIMARY KEY (konto_id, sklep_hash),
     CONSTRAINT fk_harmonogramy_konto FOREIGN KEY (konto_id) REFERENCES konta(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS historia_wydrukow (
+    id CHAR(36) CHARACTER SET ascii PRIMARY KEY,
+    konto_id CHAR(36) CHARACTER SET ascii NOT NULL,
+    sklep_hash CHAR(64) CHARACTER SET ascii NOT NULL,
+    drukarka_id CHAR(36) CHARACTER SET ascii NOT NULL,
+    drukarka_nazwa VARCHAR(100) NOT NULL,
+    numer_zamowienia VARCHAR(64) NOT NULL,
+    nazwa_zadania VARCHAR(255) NOT NULL,
+    material VARCHAR(100) NOT NULL,
+    liczba_sztuk INT NOT NULL,
+    czas_minut INT NOT NULL,
+    status TINYINT NOT NULL,
+    zakonczono DATETIME(6) NOT NULL,
+    INDEX idx_historia_konto_czas (konto_id, sklep_hash, zakonczono),
+    CONSTRAINT fk_historia_konto FOREIGN KEY (konto_id) REFERENCES konta(id) ON DELETE CASCADE
+) ENGINE=InnoDB;

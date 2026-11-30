@@ -2,13 +2,13 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="KalkulatorDrukow3D.ApiSettingsPage"
-             Title="API"
+             Title="API i Planista"
              BackgroundColor="{StaticResource StudioCanvas}">
     <ScrollView>
-        <VerticalStackLayout Padding="16" Spacing="16" MaximumWidthRequest="760">
+        <VerticalStackLayout Padding="20,16" Spacing="16" MaximumWidthRequest="860">
             <VerticalStackLayout Spacing="5" Margin="4,12,4,8">
-                <Label Text="Konfiguracja API" FontSize="30" FontAttributes="Bold" />
-                <Label Text="Połączenie ze sklepem i odświeżanie zamówień" FontSize="13" TextColor="{StaticResource StudioMuted}" />
+                <Label Text="Konfiguracja API i planisty" FontSize="28" FontAttributes="Bold" />
+                <Label x:Name="BackendServerLabel" FontSize="12" TextColor="{StaticResource StudioLink}" />
             </VerticalStackLayout>
 
             <Border Padding="18" BackgroundColor="{StaticResource StudioPanel}"
@@ -24,6 +24,41 @@
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                         <Entry x:Name="IntervalEntry" Placeholder="5" Keyboard="Numeric" />
                         <Label Grid.Column="1" Text="minut" VerticalOptions="Center" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Padding="18" BackgroundColor="{StaticResource StudioPanel}"
+                    StrokeShape="RoundRectangle 16">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Parametry planisty kolejki" FontSize="18" FontAttributes="Bold" />
+                    <Label Text="Domyślny cel startu od zamówienia [godziny]" FontSize="13" TextColor="{StaticResource StudioMuted}" />
+                    <Entry x:Name="MaxWaitHoursEntry" Placeholder="48" Keyboard="Numeric" MaxLength="3" />
+
+                    <Label Text="Próg długiego wydruku kierowanego na noc [godziny]" FontSize="13" TextColor="{StaticResource StudioMuted}" />
+                    <Entry x:Name="LongTaskHoursEntry" Placeholder="6" Keyboard="Numeric" MaxLength="2" />
+
+                    <Label Text="Bufor przezbrojenia między zadaniami [minuty]" FontSize="13" TextColor="{StaticResource StudioMuted}" />
+                    <Entry x:Name="BufferMinutesEntry" Placeholder="15" Keyboard="Numeric" MaxLength="3" />
+
+                    <BoxView HeightRequest="1" Color="{StaticResource StudioLine}" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                            <Label Text="Godziny pracy operatora" FontAttributes="Bold" />
+                            <Label Text="Nowe wydruki startują tylko w podanych godzinach (druk trwa 24/7)" FontSize="11" TextColor="{StaticResource StudioMuted}" />
+                        </VerticalStackLayout>
+                        <Switch x:Name="OperatorHoursSwitch" Grid.Column="1" VerticalOptions="Center" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10"
+                          IsVisible="{Binding IsToggled, Source={x:Reference OperatorHoursSwitch}, x:DataType=Switch}">
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="Start od (godz.)" FontSize="12" TextColor="{StaticResource StudioMuted}" />
+                            <Entry x:Name="OperatorStartEntry" Placeholder="8" Keyboard="Numeric" MaxLength="2" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Grid.Column="1" Spacing="4">
+                            <Label Text="Start do (godz.)" FontSize="12" TextColor="{StaticResource StudioMuted}" />
+                            <Entry x:Name="OperatorEndEntry" Placeholder="22" Keyboard="Numeric" MaxLength="2" />
+                        </VerticalStackLayout>
                     </Grid>
                 </VerticalStackLayout>
             </Border>

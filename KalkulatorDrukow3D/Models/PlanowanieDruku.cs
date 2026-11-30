@@ -15,7 +15,13 @@ public sealed record OpcjePlanowania
     public TimeOnly PoczatekNocy { get; init; } = new(22, 0);
     public TimeOnly KoniecNocy { get; init; } = new(8, 0);
     public int LiczbaNocyDoSprawdzenia { get; init; } = 7;
+    public TimeSpan BuforMiedzyZadaniami { get; init; } = TimeSpan.Zero;
+    public bool UwzglednijGodzinyPracyOperatora { get; init; }
+    public TimeOnly PoczatekPracyOperatora { get; init; } = new(8, 0);
+    public TimeOnly KoniecPracyOperatora { get; init; } = new(22, 0);
 }
+
+public sealed record WynikSprawdzeniaTerminu(bool CzyWTerminie, TimeSpan Opoznienie, DateTimeOffset Termin);
 
 public sealed record NieprzydzieloneZadanie
 {

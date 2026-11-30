@@ -5,6 +5,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:local="clr-namespace:KalkulatorDrukow3D"
     Title="3DP-Studio"
+    FlyoutBehavior="{OnPlatform WinUI=Locked, Default=Flyout}"
+    FlyoutWidth="{OnPlatform WinUI=250, Default=280}"
     FlyoutBackgroundColor="{StaticResource StudioNav}">
 
     <Shell.FlyoutHeader>
@@ -43,6 +45,11 @@
         Title="Kolejka"
         ContentTemplate="{DataTemplate local:SchedulePage}"
         Route="SchedulePage" />
+
+    <ShellContent
+        Title="Statystyki"
+        ContentTemplate="{DataTemplate local:StatisticsPage}"
+        Route="StatisticsPage" />
 
     <ShellContent
         Title="API"

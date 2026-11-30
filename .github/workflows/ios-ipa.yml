@@ -28,7 +28,6 @@ jobs:
       IOS_WORKLOAD_VERSION: '10.0.401'
       IOS_XCODE_VERSION: '26.6'
       BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'com.companyname.kalkulatordrukow3d' }}
-      KALKULATOR_API_URL: ${{ vars.KALKULATOR_API_URL || '' }}
 
     steps:
       - name: Checkout code
@@ -68,10 +67,6 @@ jobs:
         run: |
           set -euo pipefail
           test -f "$PROJECT_PATH"
-          api_url_args=()
-          if [ -n "$KALKULATOR_API_URL" ]; then
-            api_url_args=(-p:KalkulatorApiBaseUrl="$KALKULATOR_API_URL")
-          fi
           dotnet publish "$PROJECT_PATH" \
             -f net10.0-ios \
             -c Release \
@@ -83,8 +78,7 @@ jobs:
             -p:BuildIpa=false \
             -p:ApplicationId="$BUNDLE_ID" \
             -p:ApplicationVersion="$GITHUB_RUN_NUMBER" \
-            -p:OutputPath="$GITHUB_WORKSPACE/artifacts/ios-build/" \
-            "${api_url_args[@]}"
+            -p:OutputPath="$GITHUB_WORKSPACE/artifacts/ios-build/"
 
       # IPA is a ZIP containing Payload/<application>.app.
       # Explicit packaging avoids requesting a signing profile on CI.

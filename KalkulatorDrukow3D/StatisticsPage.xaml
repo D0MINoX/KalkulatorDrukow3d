@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:viewModels="clr-namespace:KalkulatorDrukow3D.ViewModels"
+             x:Class="KalkulatorDrukow3D.StatisticsPage"
+             x:Name="PageRoot"
+             Title="Statystyki"
+             BackgroundColor="{StaticResource StudioCanvas}">
+    <ScrollView>
+        <VerticalStackLayout Padding="20,16" Spacing="14" MaximumWidthRequest="1080">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="4,12,4,4">
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="Statystyki i historia" FontSize="28" FontAttributes="Bold" />
+                    <Label Text="Wykorzystanie drukarek, skuteczność i archiwum wydruków" FontSize="13" TextColor="{StaticResource StudioMuted}" />
+                </VerticalStackLayout>
+                <Button Grid.Column="1" Text="Odśwież" Clicked="RefreshClicked" VerticalOptions="Center"
+                        Padding="12,6" CornerRadius="10"
+                        BackgroundColor="{StaticResource StudioBadge}" TextColor="{StaticResource StudioLink}" />
+            </Grid>
+
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                <Button x:Name="Range7Button" Text="7 dni" Clicked="RangeClicked" CommandParameter="7"
+                        BackgroundColor="{StaticResource StudioSecondary}" TextColor="{StaticResource StudioText}" CornerRadius="12" />
+                <Button x:Name="Range30Button" Grid.Column="1" Text="30 dni" Clicked="RangeClicked" CommandParameter="30"
+                        BackgroundColor="{StaticResource StudioAction}" TextColor="White" CornerRadius="12" />
+                <Button x:Name="Range90Button" Grid.Column="2" Text="90 dni" Clicked="RangeClicked" CommandParameter="90"
+                        BackgroundColor="{StaticResource StudioSecondary}" TextColor="{StaticResource StudioText}" CornerRadius="12" />
+            </Grid>
+
+            <ActivityIndicator x:Name="BusyIndicator" IsVisible="False" IsRunning="False" Color="{StaticResource StudioAction}" />
+
+            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="10">
+                <Border Padding="14" BackgroundColor="{StaticResource StudioPanel}" StrokeShape="RoundRectangle 14">
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="Ukończone" FontSize="12" TextColor="{StaticResource StudioMuted}" />
+                        <Label x:Name="CompletedCount" Text="0" FontSize="26" FontAttributes="Bold" TextColor="{StaticResource StudioSuccess}" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border Grid.Column="1" Padding="14" BackgroundColor="{StaticResource StudioPanel}" StrokeShape="RoundRectangle 14">
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="Nieudane" FontSize="12" TextColor="{StaticResource StudioMuted}" />
+                        <Label x:Name="FailedCount" Text="0" FontSize="26" FontAttributes="Bold" TextColor="{StaticResource StudioDanger}" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border Grid.Row="1" Padding="14" BackgroundColor="{StaticResource StudioPanel}" StrokeShape="RoundRectangle 14">
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="Skuteczność" FontSize="12" TextColor="{StaticResource StudioMuted}" />
+                        <Label x:Name="SuccessRateLabel" Text="100%" FontSize="24" FontAttributes="Bold" TextColor="{StaticResource StudioCyan}" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border Grid.Row="1" Grid.Column="1" Padding="14" BackgroundColor="{StaticResource StudioPanel}" StrokeShape="RoundRectangle 14">
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="Łączny czas druku" FontSize="12" TextColor="{StaticResource StudioMuted}" />
+                        <Label x:Name="TotalHoursLabel" Text="0 h" FontSize="24" FontAttributes="Bold" />
+                    </VerticalStackLayout>
+                </Border>
+            </Grid>
+
+            <Border x:Name="EmptyStatePanel" Padding="20" BackgroundColor="{StaticResource StudioPanel}" StrokeShape="RoundRectangle 16">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Brak zapisanych wydruków w tym okresie" FontSize="18" FontAttributes="Bold" />
+                    <Label Text="Historia zapełnia się automatycznie po oznaczeniu wydruków jako ukończone lub nieudane w zakładce Kolejka." FontSize="13" TextColor="{StaticResource StudioMuted}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <VerticalStackLayout x:Name="PrintersSection" IsVisible="False" Spacing="10">
+                <Label Text="WYKORZYSTANIE DRUKAREK" FontSize="11" CharacterSpacing="2" TextColor="{StaticResource StudioLink}" FontAttributes="Bold" />
+                <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding Drukarki, Source={x:Reference PageRoot}}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="viewModels:StatystykaDrukarkiViewModel">
+                            <Border Padding="14" BackgroundColor="{StaticResource StudioPanel}" StrokeShape="RoundRectangle 14">
+                                <VerticalStackLayout Spacing="6">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <Label Text="{Binding Nazwa}" FontSize="16" FontAttributes="Bold" />
+                                        <Label Grid.Column="1" Text="{Binding UdzialOpis}" FontSize="13" FontAttributes="Bold" TextColor="{StaticResource StudioLink}" />
+                                    </Grid>
+                                    <ProgressBar Progress="{Binding UdzialPostep}" ProgressColor="{StaticResource StudioAction}" />
+                                    <Label Text="{Binding Podsumowanie}" FontSize="12" TextColor="{StaticResource StudioMuted}" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+
+            <VerticalStackLayout x:Name="MaterialsSection" IsVisible="False" Spacing="10">
+                <Label Text="MATERIAŁY" FontSize="11" CharacterSpacing="2" TextColor="{StaticResource StudioLink}" FontAttributes="Bold" />
+                <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Materialy, Source={x:Reference PageRoot}}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="viewModels:StatystykaMaterialuViewModel">
+                            <Border Padding="12" BackgroundColor="{StaticResource StudioPanel}" StrokeShape="RoundRectangle 12">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <Label Text="{Binding Material}" FontAttributes="Bold" />
+                                    <Label Grid.Column="1" Text="{Binding Podsumowanie}" FontSize="12" TextColor="{StaticResource StudioMuted}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+
+            <VerticalStackLayout x:Name="HistorySection" IsVisible="False" Spacing="10">
+                <Label Text="OSTATNIE WYDRUKI" FontSize="11" CharacterSpacing="2" TextColor="{StaticResource StudioLink}" FontAttributes="Bold" />
+                <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Historia, Source={x:Reference PageRoot}}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="viewModels:WpisHistoriiViewModel">
+                            <Border Padding="12" BackgroundColor="{StaticResource StudioPanel}" StrokeShape="RoundRectangle 12">
+                                <VerticalStackLayout Spacing="4">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <Label Text="{Binding Naglowek}" FontAttributes="Bold" LineBreakMode="TailTruncation" />
+                                        <Label Grid.Column="1" Text="{Binding StatusOpis}" FontSize="10" FontAttributes="Bold" TextColor="{StaticResource StudioSuccess}">
+                                            <Label.Triggers>
+                                                <DataTrigger TargetType="Label" Binding="{Binding CzyNieudane}" Value="True">
+                                                    <Setter Property="TextColor" Value="{StaticResource StudioDanger}" />
+                                                </DataTrigger>
+                                            </Label.Triggers>
+                                        </Label>
+                                    </Grid>
+                                    <Label Text="{Binding Szczegoly}" FontSize="12" TextColor="{StaticResource StudioMuted}" />
+                                    <Label Text="{Binding DataOpis}" FontSize="11" TextColor="{StaticResource StudioLink}" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

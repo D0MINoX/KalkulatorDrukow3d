@@ -14,9 +14,15 @@ public sealed record WynikZmianyStatusuApi(int Id, string Status, bool Success, 
 public sealed record StanKolejkiApi(int Version, DateTimeOffset? UpdatedAt, List<Harmonogram> Harmonogramy);
 public sealed record WynikZmianyStatusuPrzydzialuApi(int Version, DateTimeOffset UpdatedAt, List<Harmonogram> Harmonogramy, Drukarka? Drukarka);
 public sealed record WynikAwariiDrukarkiApi(int Version, DateTimeOffset UpdatedAt, List<Harmonogram> Harmonogramy, Drukarka Drukarka, int Przeniesione, List<string> Nieprzydzielone);
+public sealed record WpisHistoriiWydrukuApi(Guid Id, Guid DrukarkaId, string DrukarkaNazwa, string NumerZamowienia, string NazwaZadania, string Material, int LiczbaSztuk, int CzasMinut, StatusZadaniaDruku Status, DateTimeOffset Zakonczono);
+public sealed record StatystykaDrukarkiApi(Guid DrukarkaId, string Nazwa, int Ukonczone, int Nieudane, double GodzinyDruku, double UdzialProcent);
+public sealed record StatystykaMaterialuApi(string Material, int LiczbaWydrukow, double GodzinyDruku);
+public sealed record StatystykiProdukcjiApi(int Dni, int LacznieWydrukow, int Ukonczone, int Nieudane, double SkutecznoscProcent, double LacznyCzasGodzin, int LacznaLiczbaSztuk, List<StatystykaDrukarkiApi> Drukarki, List<StatystykaMaterialuApi> Materialy, List<WpisHistoriiWydrukuApi> OstatnieWpisy);
 
 public sealed class KalkulatorApiClient : IDisposable
 {
+    public const string AdresProdukcyjnyApi = "https://api-kalkulator.3dpstudio.pl/";
+
     private readonly HttpClient client;
     private readonly bool ownsClient;
     private readonly Uri baseAddress;
@@ -29,7 +35,7 @@ public sealed class KalkulatorApiClient : IDisposable
     public event Action<string>? SessionExpired;
 
     public KalkulatorApiClient()
-        : this(UtworzKlienta(), WyznaczDomyslnyAdresApi(), ownsClient: true)
+        : this(UtworzKlienta(), new Uri(AdresProdukcyjnyApi), ownsClient: true)
     {
     }
 
@@ -38,6 +44,21 @@ public sealed class KalkulatorApiClient : IDisposable
         this.client = client ?? throw new ArgumentNullException(nameof(client));
         this.baseAddress = baseAddress ?? throw new ArgumentNullException(nameof(baseAddress));
         this.ownsClient = ownsClient;
+    }
+
+    public async Task SprawdzZdrowieAsync(CancellationToken cancellationToken = default)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(baseAddress, "health"));
+        try
+        {
+            using var response = await client.SendAsync(request, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+                throw new ApiException($"Serwer API ({baseAddress}) odpowiedział kodem HTTP {(int)response.StatusCode}.", response.StatusCode);
+        }
+        catch (Exception ex) when (ex is HttpRequestException || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
+        {
+            throw new ApiException($"Nie można połączyć się z serwerem API ({baseAddress}). Sprawdź działanie usługi.", innerException: ex);
+        }
     }
 
     public static Uri WyznaczAdresApi(string? configuredUrl, bool isAndroid)
@@ -54,23 +75,8 @@ public sealed class KalkulatorApiClient : IDisposable
             return parsed.AbsoluteUri.EndsWith('/') ? parsed : new Uri(parsed.AbsoluteUri + "/");
         }
 
-        return isAndroid
-            ? new Uri("https://10.0.2.2:7240/")
-            : new Uri("https://localhost:7240/");
-    }
-
-    private static Uri WyznaczDomyslnyAdresApi()
-    {
-        var configured = typeof(KalkulatorApiClient).Assembly
-            .GetCustomAttributes<AssemblyMetadataAttribute>()
-            .FirstOrDefault(a => string.Equals(a.Key, "KalkulatorApiBaseUrl", StringComparison.Ordinal))
-            ?.Value;
-#if ANDROID
-        const bool isAndroid = true;
-#else
-        const bool isAndroid = false;
-#endif
-        return WyznaczAdresApi(configured, isAndroid);
+        _ = isAndroid;
+        return new Uri(AdresProdukcyjnyApi);
     }
 
     public async Task ZarejestrujAsync(RejestracjaKalkulatora konto)
@@ -110,6 +116,9 @@ public sealed class KalkulatorApiClient : IDisposable
         return await OdczytajAsync<List<ZamowienieApi>>(response, cancellationToken);
     }
 
+    public Task<IReadOnlyList<ZamowienieApi>> PobierzZamowieniaAsync(CancellationToken cancellationToken = default) =>
+        GetOrdersAsync(cancellationToken);
+
     public async Task ZapiszDostepDoSklepuAsync(string url, string email, string password)
     {
         using var response = await WyslijZSesjaAsync(HttpMethod.Put, "api/account/shop",
@@ -124,6 +133,9 @@ public sealed class KalkulatorApiClient : IDisposable
         using var response = await WyslijZSesjaAsync(HttpMethod.Patch, $"api/orders/{id}/status",
             JsonContent.Create(new { Status = status }));
     }
+
+    public Task AktualizujStatusAsync(Uri sklep, int id, string status) =>
+        ZmienStatusZamowieniaAsync(sklep, id, status);
 
     public async Task<IReadOnlyList<WynikZmianyStatusuApi>> ZmienStatusyZamowienAsync(
         Uri sklep,
@@ -212,6 +224,12 @@ public sealed class KalkulatorApiClient : IDisposable
         using var response = await WyslijZSesjaAsync(HttpMethod.Post, $"api/schedule/printers/{drukarkaId}/breakdown",
             JsonContent.Create(new { ExpectedVersion = expectedVersion }), cancellationToken);
         return await OdczytajAsync<WynikAwariiDrukarkiApi>(response, cancellationToken);
+    }
+
+    public async Task<StatystykiProdukcjiApi> PobierzStatystykiAsync(int days = 30, CancellationToken cancellationToken = default)
+    {
+        using var response = await WyslijZSesjaAsync(HttpMethod.Get, $"api/stats?days={days}", cancellationToken: cancellationToken);
+        return await OdczytajAsync<StatystykiProdukcjiApi>(response, cancellationToken);
     }
 
     private async Task<HttpResponseMessage> WyslijZSesjaAsync(HttpMethod method, string path,

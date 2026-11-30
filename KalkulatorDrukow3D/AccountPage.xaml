@@ -18,8 +18,8 @@
             <Border x:Name="ShopFields" IsVisible="False" Padding="16" BackgroundColor="{StaticResource StudioPanel}">
                 <VerticalStackLayout Spacing="9">
                     <Label Text="Dostęp do zamówień sklepu" FontSize="17" FontAttributes="Bold" />
-                    <Label Text="Adres HTTPS sklepu widziany z serwera kalkulatora" />
-                    <Entry x:Name="ShopAddress" Keyboard="Url" Placeholder="https://localhost:7109/" />
+                    <Label Text="Adres HTTPS sklepu" />
+                    <Entry x:Name="ShopAddress" Keyboard="Url" Placeholder="https://test.3dpstudio.pl/" />
                     <Label Text="E-mail administratora sklepu" />
                     <Entry x:Name="ShopEmail" Keyboard="Email" MaxLength="254" />
                     <Label Text="Hasło konta sklepu" />

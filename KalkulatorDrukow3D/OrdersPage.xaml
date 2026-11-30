@@ -5,7 +5,7 @@
              x:Class="KalkulatorDrukow3D.OrdersPage"
              Title="Zamówienia"
              BackgroundColor="{StaticResource StudioCanvas}">
-    <Grid Padding="16" RowDefinitions="Auto,*" RowSpacing="14" MaximumWidthRequest="900">
+    <Grid Padding="20,16" RowDefinitions="Auto,*" RowSpacing="14" MaximumWidthRequest="1080">
         <VerticalStackLayout Spacing="10">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                 <VerticalStackLayout Spacing="3">
@@ -49,33 +49,32 @@
                         BackgroundColor="{StaticResource StudioBadge}"
                         TextColor="{StaticResource StudioLink}" />
             </Grid>
+
+            <Grid x:Name="OrdersStatsGrid" IsVisible="False" ColumnDefinitions="*,*" ColumnSpacing="10">
+                <Border Padding="14" BackgroundColor="{StaticResource StudioPanel}">
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="Zamówienia w widoku" FontSize="12" TextColor="{StaticResource StudioMuted}" />
+                        <Label x:Name="VisibleOrderCount" Text="0" FontSize="24" FontAttributes="Bold" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border Grid.Column="1" Padding="14" BackgroundColor="{StaticResource StudioPanel}">
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="Zadania druku" FontSize="12" TextColor="{StaticResource StudioMuted}" />
+                        <Label x:Name="VisibleTaskCount" Text="0" FontSize="24" FontAttributes="Bold" TextColor="{StaticResource StudioCyan}" />
+                    </VerticalStackLayout>
+                </Border>
+            </Grid>
         </VerticalStackLayout>
 
         <Grid Grid.Row="1">
             <RefreshView x:Name="OrdersRefreshView" Refreshing="OrdersRefreshing" IsVisible="False">
                 <CollectionView x:Name="OrdersList" SelectionMode="None">
-                    <CollectionView.Header>
-                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10" Margin="0,0,0,12">
-                            <Border Padding="14" BackgroundColor="{StaticResource StudioPanel}">
-                                <VerticalStackLayout Spacing="4">
-                                    <Label Text="Zamówienia w widoku" FontSize="12" TextColor="{StaticResource StudioMuted}" />
-                                    <Label x:Name="VisibleOrderCount" FontSize="24" FontAttributes="Bold" />
-                                </VerticalStackLayout>
-                            </Border>
-                            <Border Grid.Column="1" Padding="14" BackgroundColor="{StaticResource StudioPanel}">
-                                <VerticalStackLayout Spacing="4">
-                                    <Label Text="Zadania druku" FontSize="12" TextColor="{StaticResource StudioMuted}" />
-                                    <Label x:Name="VisibleTaskCount" FontSize="24" FontAttributes="Bold" TextColor="{StaticResource StudioCyan}" />
-                                </VerticalStackLayout>
-                            </Border>
-                        </Grid>
-                    </CollectionView.Header>
                     <CollectionView.EmptyView>
-                        <Border Padding="22" BackgroundColor="{StaticResource StudioPanel}"
+                        <Border Padding="22" VerticalOptions="Start" BackgroundColor="{StaticResource StudioPanel}"
                                 StrokeShape="RoundRectangle 18">
                             <VerticalStackLayout Spacing="8">
                                 <Label Text="Brak zamówień w tym widoku" FontSize="20" FontAttributes="Bold" />
-                                <Label Text="Zmień filtr albo odśwież dane ze sklepu." FontSize="13" />
+                                <Label Text="Zmień filtr albo odśwież dane ze sklepu." FontSize="13" TextColor="{StaticResource StudioMuted}" />
                             </VerticalStackLayout>
                         </Border>
                     </CollectionView.EmptyView>

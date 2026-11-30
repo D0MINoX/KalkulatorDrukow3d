@@ -249,6 +249,13 @@ sealed class Baza(IConfiguration configuration)
             await updatePrinter.ExecuteNonQueryAsync(ct);
         }
 
+        if (nowyStatus is StatusZadaniaDruku.Ukonczone or StatusZadaniaDruku.Nieudane)
+        {
+            var przydzial = docelowy.ListaPrzydzialow.First(p => p.Id == przydzialId);
+            await ZapiszWpisHistoriiAsync(db, tx, konto, hash, docelowy.DrukarkaId,
+                drukarka?.Nazwa ?? "Nieznana drukarka", przydzial, nowyStatus, nowUtc, ct);
+        }
+
         await tx.CommitAsync(ct);
         return new(newVersion, new DateTimeOffset(nowUtc, TimeSpan.Zero), przejscie.Harmonogramy, przejscie.ZaktualizowanaDrukarka);
     }
@@ -378,11 +385,82 @@ sealed class Baza(IConfiguration configuration)
         {
             newVersion = expectedVersion + 1;
             await ZapiszZaktualizowanaKolejkeAsync(db, tx, konto, hash, expectedVersion, newVersion, nowUtc, wynik.Harmonogramy, ct);
+
+            var przerwany = obecne.FirstOrDefault(h => h.DrukarkaId == drukarkaId)?
+                .ListaPrzydzialow.FirstOrDefault(p => p.Zadanie.Status == StatusZadaniaDruku.Drukuje);
+            if (przerwany is not null)
+            {
+                await ZapiszWpisHistoriiAsync(db, tx, konto, hash, drukarkaId,
+                    awaryjna.Nazwa, przerwany, StatusZadaniaDruku.Nieudane, nowUtc, ct);
+            }
         }
 
         await tx.CommitAsync(ct);
         return new(newVersion, new DateTimeOffset(nowUtc, TimeSpan.Zero), wynik.Harmonogramy,
             wynik.ZaktualizowanaDrukarka, wynik.Przeniesione, wynik.Nieprzydzielone);
+    }
+
+    public async Task<StatystykiProdukcji> PobierzStatystykiAsync(string konto, string sklepUrl, int dni, CancellationToken ct)
+    {
+        await using var db = await PolaczAsync(ct);
+        var hash = KolejkaLogika.HashSklepu(sklepUrl);
+        var odUtc = DateTime.UtcNow.AddDays(-dni);
+        await using var cmd = Polecenie(db, """
+            SELECT id,drukarka_id,drukarka_nazwa,numer_zamowienia,nazwa_zadania,material,liczba_sztuk,czas_minut,status,zakonczono
+            FROM historia_wydrukow
+            WHERE konto_id=@konto AND sklep_hash=@hash AND zakonczono>=@od
+            ORDER BY zakonczono DESC
+            """, ("@konto", konto), ("@hash", hash), ("@od", odUtc));
+        await using var read = await cmd.ExecuteReaderAsync(ct);
+        var wpisy = new List<WpisHistoriiWydruku>();
+        while (await read.ReadAsync(ct))
+        {
+            var utc = DateTime.SpecifyKind(read.GetDateTime(9), DateTimeKind.Utc);
+            wpisy.Add(new(
+                read.GetGuid(0),
+                read.GetGuid(1),
+                read.GetString(2),
+                read.GetString(3),
+                read.GetString(4),
+                read.GetString(5),
+                read.GetInt32(6),
+                read.GetInt32(7),
+                (StatusZadaniaDruku)read.GetInt32(8),
+                new DateTimeOffset(utc, TimeSpan.Zero)));
+        }
+        return StatystykiLogika.Zbuduj(dni, wpisy);
+    }
+
+    private static async Task ZapiszWpisHistoriiAsync(
+        MySqlConnection db, MySqlTransaction tx, string konto, string hash,
+        Guid drukarkaId, string drukarkaNazwa, PrzydzialDruku przydzial,
+        StatusZadaniaDruku status, DateTime nowUtc, CancellationToken ct)
+    {
+        var czas = przydzial.Zadanie.CzasDruku is { } t && t > TimeSpan.Zero
+            ? t
+            : przydzial.DataZakonczenia - przydzial.DataRozpoczecia;
+        var minuty = Math.Max(1, (int)Math.Round(czas.TotalMinutes));
+        static string Przytnij(string? s, int max) => string.IsNullOrEmpty(s) ? "" : (s.Length <= max ? s : s[..max]);
+
+        await using var cmd = Polecenie(db, """
+            INSERT INTO historia_wydrukow
+                (id,konto_id,sklep_hash,drukarka_id,drukarka_nazwa,numer_zamowienia,nazwa_zadania,material,liczba_sztuk,czas_minut,status,zakonczono)
+            VALUES
+                (@id,@konto,@hash,@drukarkaId,@drukarkaNazwa,@numer,@nazwa,@material,@sztuki,@minuty,@status,@czas)
+            """,
+            ("@id", Guid.NewGuid().ToString("D")),
+            ("@konto", konto),
+            ("@hash", hash),
+            ("@drukarkaId", drukarkaId.ToString("D")),
+            ("@drukarkaNazwa", Przytnij(drukarkaNazwa, 100)),
+            ("@numer", Przytnij(przydzial.Zadanie.Zamowienie.NumerZewnetrzny, 64)),
+            ("@nazwa", Przytnij(przydzial.Zadanie.Nazwa, 255)),
+            ("@material", Przytnij(przydzial.Zadanie.Material, 100)),
+            ("@sztuki", Math.Max(1, przydzial.Zadanie.LiczbaSztuk)),
+            ("@minuty", minuty),
+            ("@status", (int)status),
+            ("@czas", nowUtc));
+        await cmd.ExecuteNonQueryAsync(ct);
     }
 
     private static async Task<List<Harmonogram>> PobierzKolejkeZBlokadaAsync(

@@ -103,12 +103,14 @@ drukarki trafiają do jawnej listy Nieprzydzielone zamiast być pomijane.
 
 ## Serwisy
 
-Diagram zawiera DrukarkaService,
-KompatybilnoscService, HarmonogramService, SklepApiService, ZamowienieService.
-DrukarkaService nadal ma techniczne LoadAsync/SaveAsync/DeleteAsync,
-obsługujące działający formularz. KompatybilnoscService, HarmonogramService i
-KalkulatorApiClient (dawniej SklepApiService — przemianowany, ponieważ jest
-klientem API backendu kalkulatora, a nie bezpośrednim klientem sklepu) są już
-zaimplementowane na podstawie rzeczywistych wymagań.
-Nie dodano pozornych metod ZamowienieService zwracających fikcyjne dane.
-Nazwy metod serwisów z oryginału zachowano w diagram-klas-odczyt.md.
+Wszystkie serwisy i metody z diagramu klas są zaimplementowane w katalogu `Services/`:
+
+| Serwis na diagramie | Implementacja w kodzie | Metody z diagramu |
+|---|---|---|
+| `DrukarkaService` | `Services/DrukarkaService.cs` | `DodajDrukarkeAsync`, `EdytujDrukarkeAsync`, `UsunDrukarkeAsync`, `ZmianaStatusuAsync` (+ `LoadAsync`, `SaveAsync`, `DeleteAsync`, `ImportujLokalneAsync`) |
+| `KompatybilnoscService` | `Services/KompatybilnoscService.cs` | `SprawdzKompatybilnosc` |
+| `HarmonogramService` | `Services/HarmonogramService.cs` | `PrzydzielZadanie`, `GenerujHarmonogram`, `SprawdzTermin`, `PobierzHarmonogramDrukarki` (+ `UtworzOptymalnaKolejke`) |
+| `ZamowienieService` | `Services/ZamowienieService.cs` | `OdswiezZamowieniaAsync`, `ZmianaStatusuAsync` (+ `ZmienStatusAsync`, `ZmienStatusyAsync`, `PrzygotujZlecenie`) |
+| `SklepApiService` | `Services/KalkulatorApiClient.cs` | `PobierzZamowieniaAsync`, `AktualizujStatusAsync` (przemianowany na `KalkulatorApiClient`, ponieważ jest klientem API backendu kalkulatora) |
+
+Nazwy oryginalne (w tym literówki z diagramu `UsunDrukrke`, `SprawdzKomptybilnosc`, `AktualizujSttusAsync`) zapisano w `diagram-klas-odczyt.md`.

@@ -20,6 +20,8 @@ public sealed class ZamowienieService(KalkulatorApiClient api)
 
     public Task ZmienStatusAsync(Uri sklep, int id, string status) => api.ZmienStatusZamowieniaAsync(sklep, id, status);
 
+    public Task ZmianaStatusuAsync(Uri sklep, int id, string status) => api.AktualizujStatusAsync(sklep, id, status);
+
     public Task<IReadOnlyList<WynikZmianyStatusuApi>> ZmienStatusyAsync(
         Uri sklep,
         IReadOnlyList<ZmianaStatusuZamowieniaApi> zmiany,

@@ -27,4 +27,6 @@ public sealed class DrukarkaListItemViewModel
         StatusDrukarki.Drukuje => "Drukuje — w trakcie pracy",
         _ => "Nieaktywna — wyłączona z planowania"
     };
+    public bool MoznaPrzelaczycStatus => Drukarka.Status != StatusDrukarki.Drukuje;
+    public string PrzyciskStatusuTekst => Drukarka.Status == StatusDrukarki.Aktywna ? "Wyłącz" : "Aktywuj";
 }

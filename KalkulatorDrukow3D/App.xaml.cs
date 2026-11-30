@@ -26,7 +26,14 @@ namespace KalkulatorDrukow3D
 
         protected override Window CreateWindow(IActivationState? activationState)
         {
-            return new Window(new AccountPage(api));
+            var window = new Window(new AccountPage(api));
+#if WINDOWS
+            window.Width = 1280;
+            window.Height = 820;
+            window.MinimumWidth = 960;
+            window.MinimumHeight = 680;
+#endif
+            return window;
         }
 
         private void OnSessionExpired(string message)

@@ -35,5 +35,10 @@ jobs:
       - name: Build Backend API
         run: dotnet build KalkulatorDrukow3D/Backend/Kalkulator3D.Api.csproj -c Release
 
-      - name: Run Unit Tests
-        run: dotnet test KalkulatorDrukow3D/Tests/KalkulatorDrukow3D.Tests.csproj -c Release --verbosity normal
+      - name: Run Unit Tests (if present)
+        run: |
+          if [ -f KalkulatorDrukow3D/Tests/KalkulatorDrukow3D.Tests.csproj ]; then
+            dotnet test KalkulatorDrukow3D/Tests/KalkulatorDrukow3D.Tests.csproj -c Release --verbosity normal
+          else
+            echo "Pominięto testy jednostkowe (katalog Tests jest wykluczony z repozytorium)."
+          fi

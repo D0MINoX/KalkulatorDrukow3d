@@ -7,7 +7,7 @@ i pobiera zamówienia przez istniejące API sklepu.
 ## Konfiguracja lokalna
 
 1. Uruchom MySQL w XAMPP i wykonaj [schema.sql](schema.sql). Skrypt tworzy
-   bazę `kalkulator3d` oraz tabele `konta`, `drukarki` i `harmonogramy`.
+   bazę `kalkulator3d` oraz tabele `konta`, `drukarki`, `harmonogramy` i `historia_wydrukow`.
 2. Utwórz w MariaDB konto serwisowe, np. `kalkulator3d_app`, z uprawnieniami
    `SELECT, INSERT, UPDATE, DELETE` tylko do `kalkulator3d.*`. Serwer API
    nie wymaga uprawnień do tworzenia tabel ani dostępu do bazy sklepu.
@@ -64,7 +64,16 @@ Endpointy kolejki:
   inną kompatybilną drukarkę,
 - `POST /api/schedule/printers/{id}/breakdown` — wyłączenie awaryjnej drukarki
   (`Nieaktywna`) i automatyczne przeplanowanie jej niezakończonych zadań na
-  pozostałe zgodne urządzenia.
+  pozostałe zgodne urządzenia,
+- `GET /api/stats?days=30` — statystyki wykorzystania drukarek, materiałów,
+  skuteczności oraz historia ukończonych i nieudanych wydruków z tabeli
+  `historia_wydrukow`.
+
+## Wdrożenie na Raspberry Pi
+
+Gotowy plik usługi `systemd` (`kalkulator3d-api.service`), szablon `api.env`,
+konfiguracje Caddy/Nginx oraz skrypt instalacyjny znajdują się w katalogu
+[deploy/raspberry-pi](deploy/raspberry-pi/README.md).
 
 Starszą lokalną kolejkę z pliku urządzenia można jednorazowo zaimportować na
 konto z ekranu Kolejka.

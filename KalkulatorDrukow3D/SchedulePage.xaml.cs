@@ -13,6 +13,7 @@ public partial class SchedulePage : ContentPage
     private readonly DrukarkaService printerStore = App.GetService<DrukarkaService>();
     private readonly HarmonogramService planner = App.GetService<HarmonogramService>();
     private readonly ProdukcjaService produkcja = App.GetService<ProdukcjaService>();
+    private readonly ApiConfigurationService configuration = App.GetService<ApiConfigurationService>();
     private List<Harmonogram> zapisane = [];
     private int wersjaKolejki;
     private DateTimeOffset? zaktualizowano;
@@ -110,7 +111,8 @@ public partial class SchedulePage : ContentPage
             var zajete = zachowane.Where(MaWydrukWToku).Select(x => x.DrukarkaId).ToHashSet();
             var drukarki = printerStore.Printers
                 .Select(x => zajete.Contains(x.Id) ? x with { Status = StatusDrukarki.Drukuje } : x).ToList();
-            propozycja = planner.UtworzOptymalnaKolejke(zlecenia, drukarki, DateTimeOffset.Now);
+            var opcje = configuration.WczytajOpcjePlanowania();
+            propozycja = planner.GenerujHarmonogram(zlecenia, drukarki, DateTimeOffset.Now, opcje);
             PokazKolejke();
         });
 
@@ -424,6 +426,20 @@ public partial class SchedulePage : ContentPage
         StateLabel.Text = propozycja is not null
             ? $"Propozycja · nowe przydziały: {propozycja.LiczbaPrzydzielonych} · bez drukarki: {Nieprzydzielone.Count}"
             : Harmonogramy.Count > 0 ? "Wspólna kolejka konta" : "Brak wydruków w kolejce.";
+
+        var wszystkieWidoczne = ProdukcjaService.Przydzialy(harmonogramy).Where(ProdukcjaService.WidocznyWKolejce).ToList();
+        var liczbaNieudanych = wszystkieWidoczne.Count(x => x.Zadanie.Status == StatusZadaniaDruku.Nieudane);
+        var liczbaPoTerminie = wszystkieWidoczne.Count(x =>
+            x.Zadanie.Status == StatusZadaniaDruku.Zaplanowane &&
+            x.Zadanie.Zamowienie.TerminRealizacji is { } termin &&
+            !planner.SprawdzTermin(x, termin).CzyWTerminie);
+        var alerty = new List<string>();
+        if (liczbaNieudanych > 0)
+            alerty.Add($"Nieudane wydruki wymagające decyzji: {liczbaNieudanych}");
+        if (liczbaPoTerminie > 0)
+            alerty.Add($"Zadania przekraczające termin realizacji: {liczbaPoTerminie}");
+        AlertBanner.IsVisible = alerty.Count > 0;
+        AlertBannerLabel.Text = string.Join(" • ", alerty);
     }
 
     private async Task<Uri> SprawdzAdresAsync()

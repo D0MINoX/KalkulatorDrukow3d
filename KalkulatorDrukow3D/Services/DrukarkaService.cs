@@ -11,6 +11,21 @@ public sealed class DrukarkaService(KalkulatorApiClient api)
 
     public async Task LoadAsync() => Printers = await api.PobierzDrukarkiAsync();
 
+    public Task DodajDrukarkeAsync(Drukarka printer) => SaveAsync(printer);
+
+    public Task EdytujDrukarkeAsync(Drukarka printer) => SaveAsync(printer);
+
+    public Task UsunDrukarkeAsync(Guid id) => DeleteAsync(id);
+
+    public async Task ZmianaStatusuAsync(Guid id, StatusDrukarki nowyStatus)
+    {
+        var drukarka = Printers.FirstOrDefault(x => x.Id == id)
+            ?? throw new InvalidOperationException("Nie znaleziono wskazanej drukarki.");
+        var zaktualizowana = drukarka with { };
+        zaktualizowana.ZmienStatus(nowyStatus);
+        await SaveAsync(zaktualizowana);
+    }
+
     public async Task SaveAsync(Drukarka printer)
     {
         await api.ZapiszDrukarkeAsync(printer);
@@ -48,7 +63,3 @@ public sealed class DrukarkaService(KalkulatorApiClient api)
         await LoadAsync();
     }
 }
-
-
-
-

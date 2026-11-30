@@ -110,6 +110,7 @@ public partial class OrdersPage : ContentPage
         LoginPanel.IsVisible = !api.IsLoggedIn;
         SessionPanel.IsVisible = api.IsLoggedIn;
         ListControls.IsVisible = api.IsLoggedIn;
+        OrdersStatsGrid.IsVisible = api.IsLoggedIn;
         OrdersRefreshView.IsVisible = api.IsLoggedIn;
         if (api.CurrentUser is not null)
             SessionLabel.Text = $"Zalogowano: {api.CurrentUser.Email}";

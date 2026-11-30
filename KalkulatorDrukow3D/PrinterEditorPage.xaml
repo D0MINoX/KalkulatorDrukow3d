@@ -48,7 +48,7 @@
         </DataTemplate>
     </ContentPage.Resources>
     <ScrollView>
-        <VerticalStackLayout Spacing="18" Padding="16" MaximumWidthRequest="720" HorizontalOptions="Fill">
+        <VerticalStackLayout Spacing="18" Padding="20,16" MaximumWidthRequest="860" HorizontalOptions="Fill">
             <Label x:Name="heading" FontSize="30" FontAttributes="Bold" />
             <Label Text="Określ możliwości drukarki. To podstawa przyszłego przydzielania wydruków." FontSize="14" />
 

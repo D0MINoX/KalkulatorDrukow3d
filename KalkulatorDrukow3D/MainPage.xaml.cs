@@ -67,6 +67,25 @@ public partial class MainPage : ContentPage
             await Navigation.PushAsync(new PrinterEditorPage(store, printer));
     }
 
+    private async void ToggleStatusClicked(object? sender, EventArgs e)
+    {
+        if (!loaded || sender is not Button { CommandParameter: Drukarka printer } button) return;
+        button.IsEnabled = false;
+        try
+        {
+            var nowyStatus = printer.Status == StatusDrukarki.Aktywna
+                ? StatusDrukarki.Nieaktywna
+                : StatusDrukarki.Aktywna;
+            await store.ZmianaStatusuAsync(printer.Id, nowyStatus);
+            PokazDrukarki();
+        }
+        catch (Exception ex) when (ex is ApiException or InvalidOperationException)
+        {
+            await DisplayAlertAsync("Zmiana statusu", ex.Message, "OK");
+        }
+        finally { button.IsEnabled = true; }
+    }
+
 }
 
 

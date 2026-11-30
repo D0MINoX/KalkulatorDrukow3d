@@ -52,7 +52,7 @@ sealed class Sklep(IConfiguration configuration, IWebHostEnvironment environment
     {
         var allowedUrl = DozwolonyAdres(url)
             ?? throw new BladSklepu("Adres sklepu nie znajduje się na liście dozwolonych adresów.");
-        var baseAddress = new Uri(allowedUrl);
+        var baseAddress = PobierzAdresDocelowy(allowedUrl);
         var clientName = environment.IsDevelopment() && baseAddress.IsLoopback
             ? ClientDevLoopback
             : ClientStandard;
@@ -66,6 +66,23 @@ sealed class Sklep(IConfiguration configuration, IWebHostEnvironment environment
         if (session?.User?.IsAdmin != true)
             throw new BladSklepu("Konto sklepu musi mieć dostęp administratora do zamówień.");
         return sesja;
+    }
+
+    private Uri PobierzAdresDocelowy(string allowedUrl)
+    {
+        foreach (var entry in configuration.GetSection("Shop:LocalRewrites").GetChildren())
+        {
+            var from = entry["PublicUrl"];
+            var to = entry["LocalUrl"];
+            if (Uri.TryCreate(from, UriKind.Absolute, out var publicUri) &&
+                publicUri.AbsoluteUri.Equals(allowedUrl, StringComparison.OrdinalIgnoreCase) &&
+                Uri.TryCreate(to, UriKind.Absolute, out var localUri) &&
+                localUri.IsLoopback && localUri.AbsolutePath == "/")
+            {
+                return localUri;
+            }
+        }
+        return new Uri(allowedUrl);
     }
 
     public static async Task PotwierdzOdczytAsync(SklepSesja sesja, CancellationToken ct)

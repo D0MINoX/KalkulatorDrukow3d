@@ -7,7 +7,7 @@
              Title="Kolejka"
              BackgroundColor="{StaticResource StudioCanvas}">
     <ScrollView>
-        <VerticalStackLayout Padding="16" Spacing="14" MaximumWidthRequest="900">
+        <VerticalStackLayout Padding="20,16" Spacing="14" MaximumWidthRequest="1080">
             <VerticalStackLayout Spacing="5" Margin="4,12,4,4">
                 <Label Text="Kolejka produkcji" FontSize="28" FontAttributes="Bold" />
                 <Label Text="Harmonogram wydruków dla poszczególnych drukarek" FontSize="13" TextColor="{StaticResource StudioMuted}" />
@@ -19,6 +19,11 @@
                     <Label Text="Start do 48 h od zamówienia ma najwyższy priorytet. Wydruki od 6 h są kierowane na start nocny 22:00–08:00, o ile nie zagrozi to terminowi." TextColor="White" FontSize="13" />
                     <Label Text="Drukarki z komorą lub wielokolorem są oszczędzane dla zadań, które rzeczywiście ich wymagają." TextColor="White" FontSize="12" />
                 </VerticalStackLayout>
+            </Border>
+
+            <Border x:Name="AlertBanner" IsVisible="False" Padding="14"
+                    BackgroundColor="{StaticResource StudioWarningPanel}" StrokeShape="RoundRectangle 14">
+                <Label x:Name="AlertBannerLabel" TextColor="{StaticResource StudioWarning}" FontSize="13" FontAttributes="Bold" />
             </Border>
 
             <Border Padding="14" BackgroundColor="{StaticResource StudioPanel}"

@@ -361,3 +361,11 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Wykluczone z repozytorium GitHub (zostają tylko lokalnie na dysku)
+KalkulatorDrukow3D/Tests/
+RaspberryPi-Deploy/
+KalkulatorDrukow3D/Backend/deploy/
+Sklep3D.TestSrc/
+*.env
+

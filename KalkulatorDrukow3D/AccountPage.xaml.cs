@@ -30,8 +30,7 @@ public partial class AccountPage : ContentPage
 
     private async void SubmitClicked(object? sender, EventArgs e)
     {
-        Submit.IsEnabled = Toggle.IsEnabled = false;
-        Busy.IsVisible = Busy.IsRunning = true;
+        SetBusy(true);
         Message.IsVisible = false;
         try
         {
@@ -41,7 +40,7 @@ public partial class AccountPage : ContentPage
             {
                 if (password.Length < 12)
                     throw new ArgumentException("Hasło konta kalkulatora musi mieć co najmniej 12 znaków.");
-                var sklep = string.IsNullOrWhiteSpace(ShopAddress.Text) ? "https://localhost:7109/" : ShopAddress.Text;
+                var sklep = string.IsNullOrWhiteSpace(ShopAddress.Text) ? "https://test.3dpstudio.pl/" : ShopAddress.Text;
                 await api.ZarejestrujAsync(new(email, password, sklep, ShopEmail.Text ?? "", ShopPassword.Text ?? ""));
                 UstawTryb(false);
                 PokazKomunikat("Konto zostało utworzone. Możesz się zalogować.", true);
@@ -57,9 +56,14 @@ public partial class AccountPage : ContentPage
         }
         finally
         {
-            Busy.IsRunning = Busy.IsVisible = false;
-            Submit.IsEnabled = Toggle.IsEnabled = true;
+            SetBusy(false);
         }
+    }
+
+    private void SetBusy(bool value)
+    {
+        Busy.IsRunning = Busy.IsVisible = value;
+        Submit.IsEnabled = Toggle.IsEnabled = !value;
     }
 
     private void PokazKomunikat(string message, bool success)

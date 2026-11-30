@@ -26,13 +26,21 @@ if (!string.IsNullOrWhiteSpace(keysPath))
     dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
 }
 
-builder.Services.AddHttpClient(Sklep.ClientStandard, client => client.Timeout = TimeSpan.FromSeconds(15))
+builder.Services.AddHttpClient(Sklep.ClientStandard, client =>
+    {
+        client.Timeout = TimeSpan.FromSeconds(15);
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("KalkulatorDrukow3D/1.0");
+    })
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
     {
         AllowAutoRedirect = false,
         UseCookies = false
     });
-builder.Services.AddHttpClient(Sklep.ClientDevLoopback, client => client.Timeout = TimeSpan.FromSeconds(15))
+builder.Services.AddHttpClient(Sklep.ClientDevLoopback, client =>
+    {
+        client.Timeout = TimeSpan.FromSeconds(15);
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("KalkulatorDrukow3D/1.0");
+    })
     .ConfigurePrimaryHttpMessageHandler(() =>
     {
         var handler = new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false };
@@ -259,6 +267,16 @@ api.MapPost("/schedule/printers/{id:guid}/breakdown", async (Guid id, AwariaDruk
     catch (BladKolejkiException ex) { return Blad(400, ex.Message); }
     catch (NieZnalezionoException ex) { return Blad(404, ex.Message); }
     catch (KonfliktWersjiException ex) { return Blad(409, ex.Message); }
+});
+api.MapGet("/stats", async (int? days, ClaimsPrincipal user, Baza db, CancellationToken ct) =>
+{
+    var zakres = days ?? 30;
+    if (zakres is < 1 or > 365)
+        return Blad(400, "Zakres statystyk musi wynosić od 1 do 365 dni.");
+    var konto = await db.KontoAsync(Id(user), false, ct);
+    return konto is null
+        ? Results.Unauthorized()
+        : Results.Ok(await db.PobierzStatystykiAsync(konto.Id, konto.SklepUrl, zakres, ct));
 });
 app.Run();
 
