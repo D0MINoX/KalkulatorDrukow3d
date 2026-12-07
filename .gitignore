@@ -367,5 +367,6 @@ KalkulatorDrukow3D/Tests/
 RaspberryPi-Deploy/
 KalkulatorDrukow3D/Backend/deploy/
 Sklep3D.TestSrc/
+Release-Builds/
 *.env
 

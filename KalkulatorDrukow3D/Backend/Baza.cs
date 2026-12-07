@@ -442,7 +442,7 @@ sealed class Baza(IConfiguration configuration)
         var minuty = Math.Max(1, (int)Math.Round(czas.TotalMinutes));
         static string Przytnij(string? s, int max) => string.IsNullOrEmpty(s) ? "" : (s.Length <= max ? s : s[..max]);
 
-        await using var cmd = Polecenie(db, """
+        await using var cmd = Polecenie(db, tx, """
             INSERT INTO historia_wydrukow
                 (id,konto_id,sklep_hash,drukarka_id,drukarka_nazwa,numer_zamowienia,nazwa_zadania,material,liczba_sztuk,czas_minut,status,zakonczono)
             VALUES

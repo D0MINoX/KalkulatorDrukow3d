@@ -6,6 +6,10 @@ public sealed record Harmonogram
     public Guid DrukarkaId { get; init; }
     public List<PrzydzialDruku> ListaPrzydzialow { get; init; } = [];
 
+    private static bool CzyZajmujeCzasDrukarki(PrzydzialDruku p) =>
+        !p.UkrytyPoSynchronizacji &&
+        p.Zadanie?.Status is not (StatusZadaniaDruku.Ukonczone or StatusZadaniaDruku.Nieudane);
+
     public void DodajPrzydzial(PrzydzialDruku przydzial)
     {
         ArgumentNullException.ThrowIfNull(przydzial);
@@ -13,7 +17,10 @@ public sealed record Harmonogram
             throw new ArgumentException("Koniec musi następować po początku.", nameof(przydzial));
         if (ListaPrzydzialow.Any(p => p.Id == przydzial.Id))
             throw new ArgumentException("Przydział już istnieje.", nameof(przydzial));
-        if (ListaPrzydzialow.Any(p => przydzial.DataRozpoczecia < p.DataZakonczenia && przydzial.DataZakonczenia > p.DataRozpoczecia))
+        if (CzyZajmujeCzasDrukarki(przydzial) &&
+            ListaPrzydzialow.Any(p => CzyZajmujeCzasDrukarki(p) &&
+                przydzial.DataRozpoczecia < p.DataZakonczenia &&
+                przydzial.DataZakonczenia > p.DataRozpoczecia))
             throw new ArgumentException("Termin koliduje z innym przydziałem.", nameof(przydzial));
         ListaPrzydzialow.Add(przydzial);
     }
