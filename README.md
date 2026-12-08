@@ -1,33 +1,36 @@
-# KalkulatorDrukow3D (3DP-Studio)
+# KalkulatorDrukow3D
 
-Aplikacja wieloplatformowa **.NET 10 MAUI** (Android, Windows, iOS) wraz z backendem **ASP.NET Core Minimal API** do zarządzania parkiem drukarek 3D, pobierania zamówień ze sklepu internetowego 3D oraz automatycznego planowania kolejki produkcyjnej.
+Wieloplatformowy system do zarządzania drukarnią 3D, integracji z zewnętrznym sklepem druku 3D oraz automatycznego planowania kolejki produkcyjnej.
 
----
-
-## Główne funkcje aplikacji
-
-- **Pracownia (zarządzanie drukarkami 3D):**
-  - dodawanie, edycja, usuwanie oraz zmiana statusu drukarek (*Aktywna / Nieaktywna / Drukuje*),
-  - konfiguracja parametrów technicznych: obsługiwane materiały (PLA, PETG, ABS, ASA, TPU, PLA-CF, PETG-CF, nylon, PC i inne), wymienne średnice dysz (`0.2`, `0.4`, `0.6`, `0.8 mm`), aktualnie zamontowana dysza, pole robocze (`X / Y / Z`), zamknięta komora oraz obsługa druku wielokolorowego i liczby szpul.
-- **Zamówienia ze sklepu 3D:**
-  - pobieranie bieżących zamówień przez backend kalkulatora wraz ze szczegółami pozycji (plik modelu, materiał, kolor, liczba sztuk, wymiary, dysza, warstwa, wypełnienie, masa, przewidywany czas druku oraz ostrzeżenia magazynowe),
-  - filtrowanie zamówień i automatyczne odświeżanie.
-- **Automatyczna kolejka produkcji (harmonogram):**
-  - sprawdzanie kompatybilności każdego zadania z dostępnymi drukarkami,
-  - układanie harmonogramu z priorytetem rozpoczęcia wydruku do 48 h od zamówienia, kierowaniem długich wydruków (domyślnie od 6 h) na nocne okno startowe, oszczędzaniem drukarek z zamkniętą komorą i wielokolorem, bonusem za ciągłość materiału/dyszy oraz buforem przezbrojenia i opcjonalnymi godzinami pracy operatora,
-  - wspólna kolejka zapisywana na serwerze (z kontrolą wersji), zarządzanie postępem (*Rozpocznij*, *Zakończ*, *Cofnij start*, *Nieudany*, *Ponów*), ręczna zmiana kolejności, przenoszenie zadań między drukarkami oraz obsługa awarii drukarki z automatycznym przeplanowaniem,
-  - synchronizacja zmienionych statusów zamówień z powrotem do API sklepu.
-- **Statystyki i historia wydruków:**
-  - raporty dla okresów 7 / 30 / 90 dni: liczba ukończonych i nieudanych wydruków, skuteczność, łączny czas druku, obciążenie poszczególnych drukarek, zestawienie materiałów oraz lista ostatnich wydruków.
-- **Konto i bezpieczeństwo:**
-  - rejestracja i logowanie użytkownika (token Bearer ważny 8 godzin, hasła haszowane przez `PasswordHasher`),
-  - szyfrowane przechowywanie hasła do API sklepu po stronie backendu (`ASP.NET Data Protection`), ograniczenie prób logowania (rate limiting) oraz biała lista dozwolonych adresów sklepów (`Shop:AllowedUrls`).
+Projekt składa się z aplikacji klienckiej **.NET 10 MAUI** (Android, Windows, iOS) oraz dedykowanego backendu **ASP.NET Core Minimal API** z bazą **MariaDB / MySQL**.
 
 ---
 
-## Architektura i struktura repozytorium
+## Cel projektu
 
-Aplikacja kliencka nie łączy się bezpośrednio z bazą danych ani ze sklepem — cała komunikacja odbywa się przez backend kalkulatora:
+Aplikacja wspiera właściciela i operatorów drukarni 3D w codziennym planowaniu produkcji:
+- utrzymuje rejestr drukarek 3D wraz z ich dokładnymi parametrami technicznymi,
+- pobiera na bieżąco zamówienia z API sklepu 3D i analizuje wymagania każdego modelu,
+- automatycznie dopasowuje zadania do kompatybilnych drukarek i układa optymalny harmonogram wydruków,
+- pozwala zarządzać przebiegiem produkcji (start, zakończenie, awarie, przenoszenie zadań) i synchronizować statusy zamówień z powrotem do sklepu,
+- gromadzi historię wydruków i generuje statystyki wykorzystania parku maszynowego.
+
+---
+
+## Stos technologiczny
+
+| Warstwa | Technologie |
+| --- | --- |
+| **Aplikacja kliencka** | .NET 10, .NET MAUI (XAML + C#), Android, Windows (WinUI), iOS |
+| **Backend API** | ASP.NET Core Minimal API (.NET 10), `MySqlConnector`, ASP.NET Data Protection, Bearer Token Auth, Rate Limiting |
+| **Baza danych** | MariaDB / MySQL (`InnoDB`, kolumny JSON z walidacją `JSON_VALID`) |
+| **CI/CD** | GitHub Actions (budowanie backendu oraz paczki `.ipa` dla iOS) |
+
+---
+
+## Architektura
+
+Aplikacja kliencka nie łączy się bezpośrednio z bazą danych ani z API sklepu — cała komunikacja oraz logika dostępu przechodzi przez backend kalkulatora:
 
 ```text
 Aplikacja .NET MAUI (Android / Windows / iOS)
@@ -35,52 +38,104 @@ Aplikacja .NET MAUI (Android / Windows / iOS)
         ▼
 Backend ASP.NET Core Minimal API (Kalkulator3D.Api)
    ├──▶ Baza MariaDB / MySQL (konta, drukarki, harmonogramy, historia wydrukow)
-   └──▶ API Sklepu 3D (logowanie administratora, pobieranie zamówień, aktualizacja statusów)
+   └──▶ Zewnętrzne API sklepu 3D (autoryzacja, pobieranie zamówień, aktualizacja statusów)
 ```
 
-Najważniejsze katalogi:
-- `KalkulatorDrukow3D/` — projekt kliencki .NET 10 MAUI (widoki XAML, `Models/`, `Services/`, `ViewModels/`, `Resources/`)
-- `KalkulatorDrukow3D/Backend/` — backend ASP.NET Core Minimal API (`Kalkulator3D.Api.csproj`, `Program.cs`, `Baza.cs`, `Kolejka.cs`, `Sklep.cs`, `Statystyki.cs`, `schema.sql`)
-- `KalkulatorDrukow3D/docs/` — dokumentacja zgodności z diagramem klas
-- `.github/workflows/` — budowanie niepodpisanego pliku `.ipa` dla iOS (Sideloadly) oraz weryfikacja kompilacji backendu
+Takie rozdzielenie zapewnia:
+- brak przechowywania poświadczeń do bazy i sklepu na urządzeniach mobilnych,
+- współdzielenie jednego stanu drukarek i harmonogramu między wieloma urządzeniami użytkownika z kontrolą współbieżności (optimistic concurrency),
+- centralną walidację dozwolonych adresów sklepów (`Shop:AllowedUrls`).
 
 ---
 
-## Środowisko testowe (szybki start)
+## Kluczowe funkcjonalności
 
-Aplikacja jest połączona z backendem kalkulatora oraz testową wersją sklepu 3D (bez płatności i adresów dostawy):
+### 1. Zarządzanie parkiem drukarek
+- Pełny CRUD drukarek 3D (`Aktywna`, `Nieaktywna`, `Drukuje`).
+- Parametry techniczne każdej maszyny:
+  - katalog obsługiwanych filamentów (m.in. PLA, PETG, ABS, ASA, TPU, PLA-CF, PETG-CF, PA/Nylon, PC oraz własne materiały),
+  - lista wymiennych średnic dysz (`0.2`, `0.4`, `0.6`, `0.8 mm`) oraz aktualnie zamontowana dysza,
+  - pole robocze `X × Y × Z`,
+  - zamknięta komora i obsługa druku wielokolorowego wraz z liczbą obsługiwanych szpul.
 
-- **Strona testowa sklepu (dodawanie zamówień do kolejki):** https://test.3dpstudio.pl
+### 2. Sprawdzanie kompatybilności
+Usługa `KompatybilnoscService` weryfikuje możliwość wykonania zadania na konkretnej drukarce pod kątem:
+- dostępności (statusu) drukarki,
+- obsługi wymaganego materiału (w tym wielu materiałów jednocześnie w druku wielokolorowym),
+- wymiarów modelu względem pola roboczego,
+- obsługi wymaganej średnicy dyszy i zamkniętej komory,
+- obsługi wymaganej liczby kolorów / szpul.
 
-### Gotowe konto testowe w aplikacji
-- **E-mail użytkownika aplikacji:** `admin@test.3dpstudio.pl`
-- **Hasło aplikacji:** `AdminTest3DP!2026`
+### 3. Algorytm planowania kolejki (`HarmonogramService`)
+Planista układa harmonogram dla wszystkich aktywnych drukarek z uwzględnieniem:
+- priorytetu rozpoczęcia wydruku przed zadanym celem startu (domyślnie 48 h od zamówienia),
+- kierowania długich wydruków (domyślnie od 6 h) w nocne okno startowe, o ile nie zagraża to terminowi realizacji,
+- oszczędzania drukarek specjalistycznych (z komorą lub wielokolorem) dla zadań, które faktycznie ich wymagają,
+- premii za ciągłość materiału i zamontowanej dyszy (ograniczenie przezbrojeń),
+- konfigurowalnego bufora przezbrojenia między zadaniami oraz opcjonalnych godzin pracy operatora.
 
-### Tworzenie własnego konta w aplikacji
-Możesz założyć własne konto na ekranie startowym (przycisk **Utwórz konto**, hasło min. 12 znaków). W polach połączenia ze sklepem podaj dane administratora środowiska testowego:
-- **Adres API sklepu:** `https://test.3dpstudio.pl`
-- **E-mail administratora sklepu:** `admin@test.3dpstudio.pl`
-- **Hasło administratora sklepu:** `AdminTest3DP!2026`
+### 4. Obsługa produkcji i synchronizacja ze sklepem
+- Zatwierdzanie kolejki jako wspólnego harmonogramu na serwerze (`wersja` + wykrywanie konfliktów edycji).
+- Zmiana statusu zadań (`Zaplanowane` → `Drukuje` → `Ukonczone` / `Nieudane`), cofanie startu, ponawianie wydruku, ręczna zmiana kolejności oraz przenoszenie zadania na inną zgodną drukarkę.
+- Obsługa awarii drukarki z automatycznym wyłączeniem maszyny i przeplanowaniem jej niezakończonych zadań na pozostałe urządzenia.
+- Zbiorcza synchronizacja statusów zamówień z powrotem do API sklepu i ukrywanie zakończonych wydruków po potwierdzeniu.
 
-### Jak przetestować przepływ zamówienia
-1. Wejdź na **https://test.3dpstudio.pl**, wgraj dowolny plik `.stl` lub `.3mf` i poczekaj na automatyczną wycenę slicera.
-2. Dodaj model do koszyka i kliknij **Złóż zamówienie testowe** → **Dodaj zamówienie do bazy (bez płatności)**.
-3. Zaloguj się w aplikacji `KalkulatorDrukow3D`, dodaj drukarkę w zakładce **Drukarki**, a następnie przejdź do **Zamówienia** i **Kolejka** → **Przelicz kolejkę** oraz **Zatwierdź kolejkę**.
+### 5. Statystyki i historia wydruków
+- Zestawienia dla zakresów `7 / 30 / 90` dni: liczba ukończonych i nieudanych wydruków, skuteczność, łączny czas druku, udział i obciążenie poszczególnych drukarek, podział wg materiałów oraz dziennik ostatnich wydruków.
+
+### 6. Bezpieczeństwo
+- Hasła kont kalkulatora haszowane przez `PasswordHasher`.
+- Hasła do konta sklepu szyfrowane przez **ASP.NET Data Protection** z trwałym zapisem kluczy.
+- Sesje oparte o tokeny Bearer (ważność 8 godzin, przechowywane wyłącznie w pamięci aplikacji).
+- Ograniczenie liczby prób logowania i rejestracji (rate limiting) oraz biała lista dozwolonych adresów sklepów.
 
 ---
 
-## Wymagania i budowanie ze źródeł
+## Endpointy backendu (`Kalkulator3D.Api`)
 
-- **.NET 10 SDK** z zainstalowanym workloadem MAUI (`dotnet workload install maui`)
-- **MariaDB / MySQL** (dla lokalnego uruchomienia backendu — schemat bazy znajduje się w `KalkulatorDrukow3D/Backend/schema.sql`)
+| Obszar | Endpointy |
+| --- | --- |
+| **Konto** | `POST /api/account/register`, `POST /api/account/login`, `GET /api/account/me`, `PUT /api/account/shop` |
+| **Drukarki** | `GET /api/printers`, `PUT /api/printers/{id}`, `POST /api/printers/import`, `DELETE /api/printers/{id}` |
+| **Zamówienia** | `GET /api/orders`, `PATCH /api/orders/{id}/status`, `POST /api/orders/statuses` |
+| **Kolejka** | `GET /api/schedule`, `PUT /api/schedule`, `PATCH /api/schedule/assignments/{id}/status`, `POST /api/schedule/assignments/{id}/reorder`, `POST /api/schedule/assignments/{id}/move`, `POST /api/schedule/printers/{id}/breakdown` |
+| **Statystyki i stan** | `GET /api/stats`, `GET /health` |
 
-### Uruchomienie backendu lokalnie
-```bash
-cd KalkulatorDrukow3D/Backend
-dotnet run
+---
+
+## Struktura repozytorium
+
+```text
+KalkulatorDrukow3D/
+├── .github/workflows/          # Workflowy CI/CD (build backendu i iOS .ipa)
+└── KalkulatorDrukow3D/
+    ├── Models/                 # Modele domenowe (Drukarka, ParametryDrukarki, Zamowienie, ZadanieDruku, Harmonogram, PrzydzialDruku)
+    ├── Services/               # Logika biznesowa, klient API, kompatybilność i planista kolejki
+    ├── ViewModels/             # Modele widoków list i statystyk
+    ├── Resources/              # Style, kolory, czcionki i zasoby graficzne
+    ├── Backend/                # ASP.NET Core Minimal API (Program.cs, Baza.cs, Kolejka.cs, Sklep.cs, Statystyki.cs, schema.sql)
+    ├── docs/                   # Dokumentacja zgodności z diagramem klas
+    └── *.xaml / *.xaml.cs      # Widoki MAUI (AccountPage, MainPage, PrinterEditorPage, OrdersPage, SchedulePage, StatisticsPage, ApiSettingsPage)
 ```
 
-### Kompilacja aplikacji klienckiej
+---
+
+## Uruchomienie i budowanie lokalne
+
+### Wymagania
+- **.NET 10 SDK** wraz z workloadem MAUI (`dotnet workload install maui`)
+- **MariaDB** lub **MySQL** (np. XAMPP lub serwer lokalny)
+
+### 1. Baza danych i backend
+1. Utwórz bazę i tabele na podstawie pliku [`KalkulatorDrukow3D/Backend/schema.sql`](KalkulatorDrukow3D/Backend/schema.sql).
+2. Skonfiguruj połączenie z bazą (`ConnectionStrings:Kalkulator`) oraz listę dozwolonych adresów sklepu (`Shop:AllowedUrls`) w konfiguracji backendu lub zmiennych środowiskowych.
+3. Uruchom API:
+   ```bash
+   cd KalkulatorDrukow3D/Backend
+   dotnet run
+   ```
+
+### 2. Aplikacja kliencka (.NET MAUI)
 ```bash
 # Windows
 dotnet build KalkulatorDrukow3D/KalkulatorDrukow3D.csproj -f net10.0-windows10.0.19041.0
@@ -89,4 +144,4 @@ dotnet build KalkulatorDrukow3D/KalkulatorDrukow3D.csproj -f net10.0-windows10.0
 dotnet publish KalkulatorDrukow3D/KalkulatorDrukow3D.csproj -f net10.0-android -c Release -p:AndroidPackageFormat=apk
 ```
 
-Wersja na **iOS (`.ipa`)** buduje się automatycznie przez GitHub Actions (`.github/workflows/ios-ipa.yml`) i jest dostępna do pobrania jako artefakt gotowy do wgrania przez Sideloadly.
+Paczka **iOS (`.ipa`)** dla instalacji przez Sideloadly jest budowana automatycznie w GitHub Actions (`.github/workflows/ios-ipa.yml`).
